@@ -65,6 +65,7 @@ function filaSesion(sesion) {
   }
   const numeroTareas = (sesion.tareas || []).length;
   datos.push(`<span class="etiqueta">${numeroTareas} ${numeroTareas === 1 ? 'tarea' : 'tareas'}</span>`);
+  datos.push(etiquetaCarga(sesion));   // "62 TSS" o "≈ 55 TSS" (carga.js)
   datos.push(etiquetaEstado(sesion));
 
   return `<button class="fila-sesion dep-${claveDeporte(deportista.deporte)}" data-sesion="${esc(sesion.id_sesion)}">
@@ -77,6 +78,12 @@ function filaSesion(sesion) {
 function listaSesiones(sesiones, textoVacio) {
   if (!sesiones.length) return `<p class="atenuado">${esc(textoVacio)}</p>`;
   return `<div class="filas">${sesiones.map(filaSesion).join('')}</div>`;
+}
+
+// En el móvil, las gráficas grandes se dibujan en versión compacta para
+// que los números no queden diminutos.
+function pantallaAncha() {
+  return window.innerWidth >= 600;
 }
 
 function edad(deportista) {
@@ -149,12 +156,24 @@ function pintarPanel() {
       </div>
     </section>`;
 
+  const cargas = D.deportistas.length ? `<section>
+      <div class="tarjeta-cabeza"><h3>Carga semanal por deportista</h3><span class="antetitulo">${FORMULA_CARGA} · últimas 8 semanas</span></div>
+      <div class="cargas">${D.deportistas.map((d) => {
+        const semanas = cargaSemanal(sesionesDe(d.dni_deportista));
+        return `<button class="tarjeta-carga dep-${claveDeporte(d.deporte)}" data-deportista="${esc(d.dni_deportista)}">
+          <span class="cabeza-carga">${avatar(d)}<span style="min-width:0"><strong>${esc(d.nombre)}</strong>${chipDeporte(d.deporte)}</span></span>
+          ${graficaCarga(semanas, d.deporte, false)}${resumenSemana(semanas[7])}
+          ${tieneUmbral(d) ? '' : '<span class="etiqueta alerta" style="justify-self:start">Falta la FC umbral o en reposo</span>'}
+        </button>`;
+      }).join('')}</div>
+    </section>` : '';
+
   vista.innerHTML = `<div class="cabeza-vista">
-      <div><h2>Panel</h2><p>Sesiones por revisar y últimas sesiones de tus deportistas.</p></div>
+      <div><h2>Panel</h2><p>Carga de entrenamiento de cada deportista, sesiones por revisar y últimas sesiones.</p></div>
       <div class="fila-acciones"><a class="boton-secundario" href="#tests">Registrar test</a>
         <button data-accion="nueva-sesion">Nueva sesión</button></div>
     </div>
-    ${primerosPasos}${tarjetaRevisar}
+    ${primerosPasos}${cargas}${tarjetaRevisar}
     <div class="rejilla-panel">${tarjetaUltimas}<div class="columna">${tarjetaPlantilla}</div></div>`;
 }
 
@@ -176,12 +195,18 @@ function panelDeportista(tarjetaUltimas) {
     </section>`;
 
   const tarjetaTests = `<section class="tarjeta">
-      <div class="tarjeta-cabeza"><h3>Tus tests</h3><a href="#tests" class="antetitulo">Ver y registrar</a></div>
-      <dl class="datos-clave">${TIPOS_TEST.map((tipo) => {
-        const lista = testsDe(yo.dni_deportista, tipo.tabla);
-        const ultimo = lista[lista.length - 1];
-        return `<div><dt>${esc(tipo.nombre)}</dt><dd>${ultimo ? esc(formatearResultado(tipo, ultimo.resultado)) : '—'}</dd></div>`;
-      }).join('')}</dl>
+      <div class="tarjeta-cabeza"><h3>Tus referencias (100 %)</h3><a href="#tests" class="antetitulo">Calculadora</a></div>
+      ${tablaReferencias(yo, 100)}
+    </section>`;
+
+  const semanas = cargaSemanal(D.sesiones);
+  const tarjetaCarga = `<section class="tarjeta">
+      <div class="tarjeta-cabeza"><h3>Carga semanal</h3>${resumenSemana(semanas[7])}</div>
+      ${graficaCarga(semanas, yo.deporte, pantallaAncha())}
+      <div class="leyenda">
+        ${tieneUmbral(yo) ? '' : '<span class="texto-alerta detalle">Falta tu FC umbral o en reposo en «Mi ficha»: sin ellas no se puede calcular la carga.</span>'}
+        <span class="antetitulo">${FORMULA_CARGA}</span>
+      </div>
     </section>`;
 
   const nombre = String(yo.nombre || '').split(' ')[0];
@@ -190,7 +215,8 @@ function panelDeportista(tarjetaUltimas) {
       <a class="boton-secundario" href="#tests">Registrar test</a>
     </div>
     ${aviso}
-    <div class="rejilla-panel">${tarjetaUltimas}<div class="columna">${tarjetaEntrenador}${tarjetaTests}</div></div>`;
+    <div class="rejilla-panel"><div class="columna">${tarjetaCarga}${tarjetaUltimas}</div>
+      <div class="columna">${tarjetaEntrenador}${tarjetaTests}</div></div>`;
 }
 
 
@@ -276,8 +302,15 @@ function pintarDeportistas() {
 
 // Ficha de un deportista, en el panel lateral (entrenador).
 function abrirFichaDeportista(dni) {
+  if (!deportistaPorDni(dni)) { cerrarHoja(); return; }
+  pintarFichaDeportista(dni);
+  abrirHoja('hoja-deportista');
+  testsFicha.cargar(dni);
+}
+
+// Pinta (o repinta) los datos de la ficha sin moverla de sitio.
+function pintarFichaDeportista(dni) {
   const d = deportistaPorDni(dni);
-  if (!d) { cerrarHoja(); return; }
   const sesiones = sesionesDe(dni);
   document.getElementById('ficha-deportista').innerHTML = `
     <div class="pila">
@@ -288,16 +321,24 @@ function abrirFichaDeportista(dni) {
         <div><dt>Edad</dt><dd>${esc(edad(d))}${d.fecha_nacimiento ? ' años' : ''}</dd></div>
         <div><dt>Nacimiento</dt><dd>${esc(formatearFecha(d.fecha_nacimiento) || '—')}</dd></div>
         <div><dt>FC máxima</dt><dd>${esc(d.fc_maxima ?? '—')}</dd></div>
+        <div><dt>FC umbral</dt><dd>${esc(d.fc_umbral ?? '—')}</dd></div>
         <div><dt>FC en reposo</dt><dd>${esc(d.fc_reposo ?? '—')}</dd></div>
       </dl>
       <div class="fila-acciones"><button data-accion="nueva-sesion-ficha" data-dni="${esc(dni)}">Nueva sesión</button></div>
+      <div class="seccion-hoja">
+        <div class="tarjeta-cabeza" style="margin:0"><h3>Carga semanal</h3>${resumenSemana(cargaSemanal(sesiones)[7])}</div>
+        ${graficaCarga(cargaSemanal(sesiones), d.deporte, pantallaAncha())}
+        ${tieneUmbral(d) ? '' : '<p class="texto-alerta detalle">Le falta la FC umbral o en reposo: sin ellas no se puede calcular su carga. Puede añadirlas en «Mi ficha».</p>'}
+      </div>
+      <div class="seccion-hoja">
+        <div class="tarjeta-cabeza" style="margin:0"><h3>Referencias (100 %)</h3></div>
+        ${tablaReferencias(d, 100)}
+      </div>
       <div class="seccion-hoja">
         <div class="tarjeta-cabeza" style="margin:0"><h3>Sesiones</h3><span class="antetitulo">${sesiones.length}</span></div>
         ${listaSesiones(sesiones, 'Todavía no le has prescrito ninguna sesión.')}
       </div>
     </div>`;
-  abrirHoja('hoja-deportista');
-  testsFicha.cargar(dni);
 }
 
 
@@ -322,6 +363,7 @@ function pintarMiFicha() {
         <div><dt>Edad</dt><dd>${esc(edad(d))}${d.fecha_nacimiento ? ' años' : ''}</dd></div>
         <div><dt>Nacimiento</dt><dd>${esc(formatearFecha(d.fecha_nacimiento) || '—')}</dd></div>
         <div><dt>FC máxima</dt><dd>${esc(d.fc_maxima ?? '—')}</dd></div>
+        <div><dt>FC umbral</dt><dd>${esc(d.fc_umbral ?? '—')}</dd></div>
         <div><dt>FC en reposo</dt><dd>${esc(d.fc_reposo ?? '—')}</dd></div>
         <div><dt>Entrenador</dt><dd>${esc(entrenador ? entrenador.nombre : 'Sin entrenador')}</dd></div>
       </dl>
@@ -341,6 +383,7 @@ function abrirEditarFicha() {
   campos.fecha_nacimiento.value = d.fecha_nacimiento || '';
   campos.fc_maxima.value = d.fc_maxima ?? '';
   campos.fc_reposo.value = d.fc_reposo ?? '';
+  campos.fc_umbral.value = d.fc_umbral ?? '';
   // Entrenadores: solo nombre y especialidad (función lista_entrenadores).
   campos.id_entrenador.replaceChildren(new Option('Sin entrenador', ''));
   for (const e of D.entrenadores) {
@@ -355,6 +398,9 @@ formularioEditarFicha.addEventListener('submit', async (evento) => {
   const mensaje = document.getElementById('mensaje-editar-ficha');
   ocultarMensaje(mensaje);
   const datos = new FormData(formularioEditarFicha);
+  const fcMal = validarFc(numeroONulo(datos.get('fc_maxima')), numeroONulo(datos.get('fc_umbral')),
+    numeroONulo(datos.get('fc_reposo')));
+  if (fcMal) { mostrarMensaje(mensaje, fcMal); return; }
   bloquearFormulario(formularioEditarFicha, true);
   // El DNI no se cambia: es la clave primaria y lo usan sesiones y tests.
   const { error } = await clienteSupabase.from('deportistas').update({
@@ -363,6 +409,7 @@ formularioEditarFicha.addEventListener('submit', async (evento) => {
     fecha_nacimiento: valorONulo(datos.get('fecha_nacimiento')),
     fc_maxima: numeroONulo(datos.get('fc_maxima')),
     fc_reposo: numeroONulo(datos.get('fc_reposo')),
+    fc_umbral: numeroONulo(datos.get('fc_umbral')),
     id_entrenador: valorONulo(datos.get('id_entrenador')),
   }).eq('dni_deportista', D.perfil.dni_deportista);
   bloquearFormulario(formularioEditarFicha, false);
@@ -383,8 +430,32 @@ formularioEditarFicha.addEventListener('submit', async (evento) => {
 // ---------------------------------------------------------------------
 // Al apuntar o borrar un test se recargan los datos (para el panel y las
 // tarjetas de deportistas).
-const testsVista = montarTests(document.getElementById('tests-vista'), cargarDatos);
-const testsFicha = montarTests(document.getElementById('tests-ficha'), cargarDatos);
+const testsVista = montarTests(document.getElementById('tests-vista'), async () => {
+  await cargarDatos();
+  pintarCalculadora();   // la calculadora usa el último resultado de cada test
+});
+const testsFicha = montarTests(document.getElementById('tests-ficha'), async () => {
+  await cargarDatos();
+  const dni = document.querySelector('#ficha-deportista [data-accion=nueva-sesion-ficha]')?.dataset.dni;
+  if (dni) pintarFichaDeportista(dni);   // repinta referencias y carga de la ficha
+});
+
+// Calculadora de esfuerzo: "a este % le corresponde esta potencia / ritmo".
+function dniDeLaPestanaTests() {
+  return esEntrenador() ? dniTests : D.perfil.dni_deportista;
+}
+
+function pintarCalculadora() {
+  const deportista = deportistaPorDni(dniDeLaPestanaTests());
+  document.getElementById('calculadora').hidden = !deportista;
+  if (!deportista) return;
+  const pct = Number(document.getElementById('pct-calculadora').value);
+  document.getElementById('salida-calculadora').innerHTML = pct > 0 && pct <= 200
+    ? tablaReferencias(deportista, pct)
+    : '<p class="texto-alerta">Escribe un % entre 1 y 200.</p>';
+}
+
+document.getElementById('pct-calculadora').addEventListener('input', pintarCalculadora);
 
 function pintarTests() {
   document.getElementById('titulo-tests').textContent = esEntrenador() ? 'Tests' : 'Mis tests';
@@ -397,12 +468,13 @@ function pintarTests() {
     sinDeportistas.hidden = true;
     bloque.hidden = false;
     testsVista.cargar(D.perfil.dni_deportista);
+    pintarCalculadora();
     return;
   }
 
   sinDeportistas.hidden = D.deportistas.length > 0;
   eleccion.hidden = bloque.hidden = D.deportistas.length === 0;
-  if (!D.deportistas.length) return;
+  if (!D.deportistas.length) { pintarCalculadora(); return; }
 
   if (!deportistaPorDni(dniTests)) dniTests = D.deportistas[0].dni_deportista;
   const selector = document.getElementById('selector-deportista-tests');
@@ -410,11 +482,13 @@ function pintarTests() {
     new Option(`${d.nombre}${d.deporte ? ' · ' + nombreDeporte(d.deporte) : ''}`, d.dni_deportista)));
   selector.value = dniTests;
   testsVista.cargar(dniTests);
+  pintarCalculadora();
 }
 
 document.getElementById('selector-deportista-tests').addEventListener('change', (evento) => {
   dniTests = evento.target.value;
   testsVista.cargar(dniTests);
+  pintarCalculadora();
 });
 
 

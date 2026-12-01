@@ -97,15 +97,85 @@ function leerCampo(bloque, campo) {
   return bloque.querySelector(`[data-campo="${campo}"]`).value.trim();
 }
 
+// ---------------------------------------------------------------------
+// % de esfuerzo (fase 2)
+// Si el entrenador escribe un %, se elige el test más adecuado del
+// deportista (carga.js) y se calcula el objetivo: vatios con la FTP, o un
+// ritmo con las contrarrelojes y el sprint. Si ya ha escrito la potencia o
+// el ritmo a mano, se respeta lo suyo.
+// ---------------------------------------------------------------------
+
+// Devuelve null (sin %), { error } o { pct, test, motivo, resultado }.
+function calcularEsfuerzo(bloque) {
+  const pct = numeroONulo(leerCampo(bloque, 'esfuerzo_pct'));
+  if (pct === null) return null;
+  if (!(pct > 0 && pct <= 200)) return { error: 'El % de esfuerzo tiene que estar entre 1 y 200.' };
+  const deportista = deportistaPorDni(formularioSesion.elements.dni_deportista.value);
+  if (!deportista) return { error: 'Elige primero el deportista para poder calcular el % de esfuerzo.' };
+
+  // Distancia (m) y duración (s) de la serie, para elegir el test más parecido.
+  const distancia = numeroONulo(leerCampo(bloque, 'distancia'));
+  const metros = distancia ? distancia * (leerCampo(bloque, 'unidad_distancia') === 'km' ? 1000 : 1) : 0;
+  const segundos = numeroONulo(leerCampo(bloque, 'tiempo_s')) || (numeroONulo(leerCampo(bloque, 'duracion_min')) || 0) * 60;
+
+  const eleccion = elegirTestReferencia(deportista, metros, segundos);
+  if (!eleccion) {
+    return { error: `${deportista.nombre} no tiene tests registrados: escribe el objetivo a mano o registra antes un test.` };
+  }
+  return { pct, ...eleccion, resultado: intensidad(eleccion.test, pct, deportista.deporte), deporte: deportista.deporte };
+}
+
+// Pinta la pista bajo la tarea: "85 % de FTP (250 W) → 213 W ...".
+function actualizarPista(bloque) {
+  const pista = bloque.querySelector('.pista-esfuerzo');
+  const calculo = calcularEsfuerzo(bloque);
+  pista.hidden = !calculo;
+  if (!calculo) return;
+  pista.classList.toggle('error', Boolean(calculo.error));
+  if (calculo.error) { pista.textContent = calculo.error; return; }
+
+  const tipo = TEST_POR_TABLA[calculo.test.tabla];
+  let destino;
+  if (calculo.resultado.tipo === 'potencia') {
+    destino = leerCampo(bloque, 'potencia_w') ? 'Has escrito una potencia: se guardará la tuya.' : 'Se guardará como objetivo de potencia.';
+  } else if (calculo.resultado.tipo === 'velocidad') {
+    destino = leerCampo(bloque, 'ritmo') ? 'Has escrito un ritmo: se guardará el tuyo.' : 'Se guardará como objetivo de ritmo.';
+  } else {
+    destino = 'Es orientativo: el VO₂ no se guarda como objetivo.';
+  }
+  pista.textContent = `${formatearNumero(calculo.pct)} % de ${tipo.nombre} ` +
+    `(${formatearResultado(tipo, calculo.test.resultado)}, ${formatearFecha(calculo.test.fecha)}) → ` +
+    `${calculo.resultado.texto}. Elegido porque ${calculo.motivo}. ${destino}`;
+}
+
+// Cualquier cambio en una tarea (o de deportista) recalcula las pistas.
+formularioSesion.addEventListener('input', (evento) => {
+  const bloque = evento.target.closest('.tarea');
+  if (bloque) actualizarPista(bloque);
+});
+formularioSesion.addEventListener('change', (evento) => {
+  if (evento.target.name === 'dni_deportista') {
+    formularioSesion.querySelectorAll('.tarea').forEach(actualizarPista);
+    return;
+  }
+  const bloque = evento.target.closest('.tarea');
+  if (bloque) actualizarPista(bloque);
+});
+
 // Convierte una tarea del formulario en los datos para la base de datos.
 function leerTarea(bloque) {
   const ritmo = leerRitmo(leerCampo(bloque, 'ritmo'));
-  return {
+  const calculo = calcularEsfuerzo(bloque);
+  const conEsfuerzo = calculo && !calculo.error;
+  const datos = {
+    errorEsfuerzo: calculo && calculo.error,
     tarea: {
       series: numeroONulo(leerCampo(bloque, 'series')) || 1,
       duracion_min: numeroONulo(leerCampo(bloque, 'duracion_min')),
       descanso_s: numeroONulo(leerCampo(bloque, 'descanso_s')),
       zona_entrenamiento: numeroONulo(leerCampo(bloque, 'zona_entrenamiento')),
+      esfuerzo_pct: conEsfuerzo ? calculo.pct : null,
+      test_referencia: conEsfuerzo ? calculo.test.tabla : null,
     },
     // Cada objetivo va a su propia tabla (tareas_distancia, etc.).
     objetivos: {
@@ -121,6 +191,17 @@ function leerTarea(bloque) {
         { frecuencia: Number(leerCampo(bloque, 'frecuencia')), unidad: leerCampo(bloque, 'unidad_frecuencia') },
     },
   };
+
+  // Objetivo calculado con el %, solo si no se escribió a mano.
+  if (conEsfuerzo && calculo.resultado.tipo === 'potencia' && !datos.objetivos.tareas_potencia) {
+    datos.objetivos.tareas_potencia = { potencia_w: calculo.resultado.vatios };
+  }
+  if (conEsfuerzo && calculo.resultado.tipo === 'velocidad' && !datos.objetivos.tareas_ritmo) {
+    datos.objetivos.tareas_ritmo = claveDeporte(calculo.deporte) === 'ciclismo'
+      ? { ritmo: calculo.resultado.kmh, unidad: 'km/h' }
+      : { ritmo: Math.round(calculo.resultado.ritmoMinKm * 1000) / 1000, unidad: 'min/km' };
+  }
+  return datos;
 }
 
 // Recorre los bloques en orden y devuelve una lista de pasos:
@@ -158,6 +239,11 @@ formularioSesion.addEventListener('submit', async (evento) => {
     return;
   }
   const todas = pasos.flatMap((paso) => (paso.tipo === 'circuito' ? paso.tareas : [paso.datos]));
+  const conError = todas.find((t) => t.errorEsfuerzo);
+  if (conError) {
+    mostrarMensaje(mensajeSesion, conError.errorEsfuerzo);
+    return;
+  }
   if (todas.some((t) => Number.isNaN(t.objetivos.tareas_ritmo?.ritmo))) {
     mostrarMensaje(mensajeSesion, 'El ritmo no es válido. Escríbelo como 4:30 (min/km) o 12,5 (km/h).');
     return;

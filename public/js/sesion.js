@@ -65,7 +65,7 @@ async function abrirSesion(idSesion, desdeFicha = false) {
       .select('id_circuito, orden, series')
       .eq('id_sesion', idSesion),
     clienteSupabase.from('tareas')
-      .select('id_tarea, orden, id_circuito, series, duracion_min, descanso_s, zona_entrenamiento, ' +
+      .select('id_tarea, orden, id_circuito, series, duracion_min, descanso_s, zona_entrenamiento, esfuerzo_pct, test_referencia, ' +
         'tareas_distancia(*), tareas_potencia(*), tareas_tiempo(*), tareas_ritmo(*), ' +
         'tareas_frecuencia(*), tareas_realizadas(*)')
       .eq('id_sesion', idSesion)
@@ -93,8 +93,9 @@ function pintarCabecera(sesion) {
     : 'Sesión';
   // Etiquetas: deporte y estado ("Planificada", "Hecho 92 %"...).
   const resumen = D.sesiones.find((s) => s.id_sesion === sesion.id_sesion);
+  // ...y la carga: "62 TSS" (real) o "≈ 55 TSS" (estimada), de carga.js.
   document.getElementById('sesion-etiquetas').innerHTML =
-    chipDeporte(deportista.deporte) + (resumen ? etiquetaEstado(resumen) : '');
+    chipDeporte(deportista.deporte) + (resumen ? etiquetaEstado(resumen) + etiquetaCarga(resumen) : '');
   document.getElementById('sesion-titulo').textContent =
     formatearDia(sesion.fecha) + (sesion.hora ? ` · ${sesion.hora.slice(0, 5)}` : '');
   const partes = [];
@@ -138,6 +139,10 @@ function crearTarjetaTarea(tarea) {
   if (tarea.duracion_min) prescrito.push(`${String(tarea.duracion_min).replace('.', ',')} min`);
   if (tarea.descanso_s) prescrito.push(`descanso ${tarea.descanso_s} s`);
   if (tarea.zona_entrenamiento) prescrito.push(`zona ${tarea.zona_entrenamiento}`);
+  if (tarea.esfuerzo_pct) {
+    const test = TEST_POR_TABLA[tarea.test_referencia];
+    prescrito.push(`${formatearNumero(tarea.esfuerzo_pct)} %${test ? ' de ' + test.nombre : ''}`);
+  }
   // ...y en otra, los objetivos: "280 W · 500 m · 4:30 min/km"
   const objetivos = [];
   for (const [tabla, formatear] of TIPOS_OBJETIVO) {
@@ -157,6 +162,7 @@ function crearTarjetaTarea(tarea) {
     campo(registro, 'ritmo_medio').value = formatearRitmo(realizado.ritmo_medio);
     campo(registro, 'potencia_media_w').value = realizado.potencia_media_w ?? '';
     campo(registro, 'distancia_km').value = realizado.distancia_km ?? '';
+    campo(registro, 'comentario').value = realizado.comentario ?? '';
   }
   tarjeta.append(registro);
   return tarjeta;
@@ -174,12 +180,13 @@ function rellenarResumen(realizada) {
   campos.ritmo_medio.value = formatearRitmo(realizada?.ritmo_medio);
   campos.potencia_media_w.value = realizada?.potencia_media_w ?? '';
   campos.distancia_km.value = realizada?.distancia_km ?? '';
+  campos.comentario.value = realizada?.comentario ?? '';
 }
 
 // El entrenador ve los campos bloqueados (solo lectura) y sin botones.
 function aplicarModo(rol, realizada) {
   const soloLectura = rol === 'entrenador';
-  for (const control of formularioRealizado.querySelectorAll('input, select')) {
+  for (const control of formularioRealizado.querySelectorAll('input, select, textarea')) {
     control.disabled = soloLectura;
   }
   document.getElementById('boton-guardar-realizado').hidden = soloLectura;
@@ -216,6 +223,7 @@ formularioRealizado.addEventListener('submit', async (evento) => {
       ritmo_medio: leerRitmo(campo(tarjeta, 'ritmo_medio').value.trim()),
       potencia_media_w: numeroONulo(campo(tarjeta, 'potencia_media_w').value),
       distancia_km: numeroONulo(campo(tarjeta, 'distancia_km').value),
+      comentario: valorONulo(campo(tarjeta, 'comentario').value),
     });
   }
 
@@ -229,6 +237,7 @@ formularioRealizado.addEventListener('submit', async (evento) => {
     ritmo_medio: leerRitmo((datos.get('ritmo_medio') || '').trim()),
     potencia_media_w: numeroONulo(datos.get('potencia_media_w')),
     distancia_km: numeroONulo(datos.get('distancia_km')),
+    comentario: valorONulo(datos.get('comentario')),
   };
 
   // Un ritmo mal escrito (p. ej. "4:75") se convierte en NaN.

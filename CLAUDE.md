@@ -24,8 +24,9 @@ registro**:
   al prototipo NEXØ (artefacto de claude.ai), pero sobre Supabase y
   respetando las decisiones de este fichero (ver "Diferencias con NEXØ").
   Plan por fases: **1** aspecto y organización (hecha) · **2** FC umbral,
-  carga hrTSS, % de esfuerzo y calculadora (requiere migración) · **3** tareas
-  compuestas y archivo del reloj (GPX/TCX) con análisis.
+  carga hrTSS, % de esfuerzo, calculadora, notas y comentarios (hecha,
+  migración `005`) · **3** tareas compuestas y archivo del reloj (GPX/TCX)
+  con análisis.
 - **Frontend:** página estática con HTML, CSS y JavaScript "a mano", **sin
   paso de compilación** (nada de npm build, React, Vite…). Los ficheros que se
   publican están en `public/`:
@@ -44,8 +45,14 @@ registro**:
   - `public/js/vistas.js`: pinta las pestañas. Entrenador: Panel · Sesiones ·
     Deportistas · Tests. Deportista: Panel · Mis sesiones · Mi ficha · Mis
     tests. También la ficha del deportista (panel lateral) y "Editar mi ficha".
-  - `public/js/tests.js`: bloque de tests (apuntar, historial, mini gráfica,
-    borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
+  - `public/js/carga.js`: cálculos de la fase 2. **Carga hrTSS** =
+    horas × hrIF² × 100, con hrIF = (FC − reposo) / (umbral − reposo); real si
+    la sesión está registrada con FC, estimada (≈) si no. **% de esfuerzo**:
+    elige el test de referencia (FTP en ciclismo; si no, el test de velocidad
+    de distancia/duración más parecida) y calcula vatios o ritmo. Gráfica de
+    carga semanal (8 semanas) y tabla de referencias / calculadora.
+  - `public/js/tests.js`: bloque de tests (apuntar con notas, historial, mini
+    gráfica, borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
     en segundos.
   - `public/js/nueva-sesion.js`: formulario "Nueva sesión" (tareas y circuitos).
   - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
@@ -78,18 +85,20 @@ minúsculas y sin tildes. Detalle completo en `supabase/migraciones/001_tablas.s
 | Tabla | Clave primaria | Se relaciona con |
 |---|---|---|
 | `entrenadores` | `id_entrenador` (código aleatorio; el DNI es una columna única aparte) | Supabase Auth (`usuario_id`) |
-| `deportistas` | `dni_deportista` | `entrenadores` (N:1), Auth (`usuario_id`) |
+| `deportistas` | `dni_deportista` | `entrenadores` (N:1), Auth (`usuario_id`). Tiene `fc_maxima`, `fc_umbral` y `fc_reposo` (regla: reposo < umbral ≤ máxima) |
 | `test_ftp`, `test_vo2max`, `test_contrarreloj_30min`, `test_contrarreloj_2000m`, `test_sprint_200m` | `id_test` | `deportistas` (N:1) |
 | `sesiones` | `id_sesion` | `deportistas` (N:1), `entrenadores` (N:1) |
 | `sesiones_realizadas` | `id_sesion` (también FK) | `sesiones` (1:1) |
 | `circuitos` | `id_circuito` | `sesiones` (N:1) |
-| `tareas` | `id_tarea` | `sesiones` (N:1), `circuitos` (N:1, opcional) |
+| `tareas` | `id_tarea` | `sesiones` (N:1), `circuitos` (N:1, opcional). `esfuerzo_pct` y `test_referencia` guardan el % de esfuerzo y el test usado |
 | `tareas_distancia`, `tareas_potencia`, `tareas_tiempo`, `tareas_ritmo`, `tareas_frecuencia` | `id_tarea` (también FK) | `tareas` (1:1) |
 | `tareas_realizadas` | `id_tarea` (también FK) | `tareas` (1:1) |
 
 Ideas clave:
 
 - No hay relaciones N:M: todas son 1:N o 1:1.
+- Columnas de la fase 2 (`005`): `notas` en las 5 tablas de tests y
+  `comentario` en `sesiones_realizadas` y `tareas_realizadas`.
 - Lo **prescrito** (`sesiones`, `tareas`) y lo **realizado**
   (`sesiones_realizadas`, `tareas_realizadas`) están en tablas separadas.
 - Una tarea siempre pertenece a una sesión. Si además está en un circuito,

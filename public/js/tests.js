@@ -113,7 +113,7 @@ function montarTests(contenedor, alCambiar) {
     // Una consulta por tabla, todas a la vez (Promise.all).
     const respuestas = await Promise.all(TIPOS_TEST.map((tipo) =>
       clienteSupabase.from(tipo.tabla)
-        .select('id_test, fecha, resultado')
+        .select('id_test, fecha, resultado, notas')
         .eq('dni_deportista', dni)
         .order('fecha', { ascending: false })
         .order('id_test', { ascending: false })));
@@ -154,7 +154,10 @@ function montarTests(contenedor, alCambiar) {
     const historial = crearElemento('ul', undefined, 'historial-test');
     for (const resultado of resultados) {
       const fila = document.createElement('li');
-      fila.append(crearElemento('span', formatearFecha(resultado.fecha)));
+      // Fecha y, debajo, la nota si la tiene.
+      const fecha = crearElemento('span', formatearFecha(resultado.fecha));
+      if (resultado.notas) fecha.append(crearElemento('span', resultado.notas, 'nota-test'));
+      fila.append(fecha);
       fila.append(crearElemento('strong', formatearResultado(tipo, resultado.resultado)));
       const borrar = crearElemento('button', '✕', 'boton-quitar');
       borrar.type = 'button';
@@ -197,6 +200,7 @@ function montarTests(contenedor, alCambiar) {
       dni_deportista: dniActual,
       fecha: formulario.elements.fecha.value,
       resultado,
+      notas: valorONulo(formulario.elements.notas.value),
     });
     bloquearFormulario(formulario, false);
 
@@ -205,6 +209,7 @@ function montarTests(contenedor, alCambiar) {
       return;
     }
     campoResultado.value = '';
+    formulario.elements.notas.value = '';
     avisar(`${tipo.nombre} registrado`);
     await cargar(dniActual);
     if (alCambiar) await alCambiar();

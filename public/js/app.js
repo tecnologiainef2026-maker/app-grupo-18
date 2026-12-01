@@ -244,6 +244,13 @@ formularioFicha.addEventListener('submit', async (evento) => {
       especialidad: valorONulo(datos.get('especialidad')),
     });
   } else {
+    const fcMal = validarFc(numeroONulo(datos.get('fc_maxima')), numeroONulo(datos.get('fc_umbral')),
+      numeroONulo(datos.get('fc_reposo')));
+    if (fcMal) {
+      bloquearFormulario(formularioFicha, false);
+      mostrarMensaje(mensajeFicha, fcMal);
+      return;
+    }
     resultado = await clienteSupabase.from('deportistas').insert({
       ...comun,
       dni_deportista: datos.get('dni').trim().toUpperCase(),
@@ -251,6 +258,7 @@ formularioFicha.addEventListener('submit', async (evento) => {
       deporte: valorONulo(datos.get('deporte')),
       fc_maxima: numeroONulo(datos.get('fc_maxima')),
       fc_reposo: numeroONulo(datos.get('fc_reposo')),
+      fc_umbral: numeroONulo(datos.get('fc_umbral')),
       id_entrenador: valorONulo(datos.get('id_entrenador')),
     });
   }

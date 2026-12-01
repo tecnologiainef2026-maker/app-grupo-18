@@ -29,18 +29,21 @@ const D = {
 async function cargarDatos() {
   const consultas = [
     clienteSupabase.from('deportistas')
-      .select('dni_deportista, nombre, deporte, fecha_nacimiento, fc_maxima, fc_reposo, foto, id_entrenador')
+      .select('dni_deportista, nombre, deporte, fecha_nacimiento, fc_maxima, fc_reposo, fc_umbral, foto, id_entrenador')
       .order('nombre'),
     // Entre paréntesis pedimos tablas relacionadas por clave foránea: el
-    // registro realizado de la sesión y el estado de cada tarea.
+    // registro realizado de la sesión y, de cada tarea, lo que hace falta
+    // para el estado y para calcular la carga (carga.js).
     clienteSupabase.from('sesiones')
       .select('id_sesion, dni_deportista, fecha, hora, duracion_min, objetivo, rpe_previsto, ' +
-        'sesiones_realizadas(duracion_real_min, rpe_real), tareas(id_tarea, tareas_realizadas(estado))')
+        'sesiones_realizadas(duracion_real_min, rpe_real, fc_media), ' +
+        'tareas(id_tarea, series, duracion_min, descanso_s, esfuerzo_pct, test_referencia, ' +
+        'tareas_realizadas(estado, duracion_real_min, fc_media))')
       .order('fecha', { ascending: false })
       .order('hora', { ascending: false }),
     clienteSupabase.rpc('lista_entrenadores'),
     ...TIPOS_TEST.map((tipo) => clienteSupabase.from(tipo.tabla)
-      .select('id_test, dni_deportista, fecha, resultado')
+      .select('id_test, dni_deportista, fecha, resultado, notas')
       .order('fecha')
       .order('id_test')),
   ];

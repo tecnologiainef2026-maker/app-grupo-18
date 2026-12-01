@@ -131,14 +131,19 @@
           <label>Fecha de nacimiento
             <input type="date" name="fecha_nacimiento">
           </label>
-          <div class="fila">
+          <div class="rejilla">
             <label>FC máxima <small>(ppm)</small>
               <input type="number" name="fc_maxima" min="1" max="250">
+            </label>
+            <label>FC umbral <small>(ppm)</small>
+              <input type="number" name="fc_umbral" min="1" max="250">
             </label>
             <label>FC en reposo <small>(ppm)</small>
               <input type="number" name="fc_reposo" min="1" max="250">
             </label>
           </div>
+          <p class="ayuda">La <strong>FC umbral</strong> (LTHR) es la que puedes mantener unos 60 min a tope.
+            Con ella y la de reposo se calcula tu carga de entrenamiento.</p>
           <label>Entrenador
             <select name="id_entrenador">
               <option value="">Sin entrenador por ahora</option>
@@ -170,6 +175,17 @@
         <strong>Sin deportistas</strong>
         Cuando un deportista te elija como entrenador, podrás ver y apuntar sus tests aquí.
       </p>
+      <section id="calculadora" class="tarjeta separado" hidden>
+        <div class="tarjeta-cabeza">
+          <h3>Calculadora de esfuerzo</h3>
+          <label style="width:130px">% de esfuerzo
+            <input id="pct-calculadora" type="number" min="1" max="200" step="1" value="85">
+          </label>
+        </div>
+        <div id="salida-calculadora"></div>
+        <p class="ayuda" style="margin-top:8px">FTP y VO₂ máx: % del valor del test. Contrarrelojes y sprint: % de
+          su velocidad media, en ritmo (min/km) o, en ciclismo, en km/h. Se usa el último resultado de cada test.</p>
+      </section>
       <div id="tests-vista"></div>
     </section>
   </main>
@@ -215,14 +231,19 @@
               <input type="date" name="fecha_nacimiento">
             </label>
           </div>
-          <div class="fila">
+          <div class="rejilla">
             <label>FC máxima <small>(ppm)</small>
               <input type="number" name="fc_maxima" min="1" max="250">
+            </label>
+            <label>FC umbral <small>(ppm)</small>
+              <input type="number" name="fc_umbral" min="1" max="250">
             </label>
             <label>FC en reposo <small>(ppm)</small>
               <input type="number" name="fc_reposo" min="1" max="250">
             </label>
           </div>
+          <p class="ayuda">La <strong>FC umbral</strong> (LTHR) es la que puedes mantener unos 60 min a tope.
+            Con ella y la de reposo se calcula tu carga de entrenamiento.</p>
           <label>Entrenador
             <select name="id_entrenador">
               <option value="">Sin entrenador</option>
@@ -316,6 +337,9 @@
             <label>Ritmo medio <small>(min/km)</small> <input type="text" name="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
             <label>Potencia media <small>(W)</small> <input type="number" name="potencia_media_w" min="0" step="any"></label>
             <label>Distancia <small>(km)</small> <input type="number" name="distancia_km" min="0" step="any"></label>
+            <label class="ancho-completo">Comentario
+              <textarea name="comentario" rows="2" maxlength="1000" placeholder="Sensaciones, incidencias…"></textarea>
+            </label>
           </fieldset>
 
           <div class="acciones-formulario">
@@ -343,6 +367,7 @@
         <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
         <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
         <label>Descanso <small>(s)</small> <input type="number" data-campo="descanso_s" min="0"></label>
+        <label>% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 85"></label>
         <label>Zona
           <select data-campo="zona_entrenamiento">
             <option value="">—</option>
@@ -374,6 +399,7 @@
           </span>
         </label>
       </div>
+      <p class="pista-esfuerzo" hidden></p>
     </fieldset>
   </template>
 
@@ -405,6 +431,7 @@
       <label>Ritmo <small>(min/km)</small> <input type="text" data-campo="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
       <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_media_w" min="0" step="any"></label>
       <label>Distancia <small>(km)</small> <input type="number" data-campo="distancia_km" min="0" step="any"></label>
+      <label class="ancho-completo">Comentario <input type="text" data-campo="comentario" maxlength="300" placeholder="Cómo te ha ido esta tarea"></label>
     </div>
   </template>
 
@@ -417,6 +444,9 @@
           <label>Fecha <input type="date" name="fecha" required></label>
           <label>Resultado <small class="unidad-resultado"></small>
             <input type="text" name="resultado" inputmode="decimal" required>
+          </label>
+          <label class="ancho-completo">Notas <small>(opcional)</small>
+            <input type="text" name="notas" maxlength="200" placeholder="Ej.: con viento, después de una semana suave">
           </label>
         </div>
         <div><button type="submit">Registrar test</button></div>
@@ -434,6 +464,7 @@
   <script src="/js/utilidades.js"></script>
   <script src="/js/datos.js"></script>
   <script src="/js/tests.js"></script>
+  <script src="/js/carga.js"></script>
   <script src="/js/sesion.js"></script>
   <script src="/js/nueva-sesion.js"></script>
   <script src="/js/vistas.js"></script>

@@ -38,6 +38,7 @@ function traducirError(error) {
     return 'Ya existe una ficha con esos datos.';
   }
   // 23514 = un valor no cumple una regla "check" (p. ej. RPE mayor que 10).
+  if (error.code === '23514' && texto.includes('fc_coherentes')) return MENSAJE_FC;
   if (error.code === '23514') return 'Algún valor está fuera de lo permitido. Revisa los números.';
   // 42501 = RLS ha bloqueado la operación.
   if (error.code === '42501') return 'No tienes permiso para hacer eso.';
@@ -243,4 +244,20 @@ function avisar(texto, esError = false) {
   aviso.hidden = false;
   clearTimeout(temporizadorAviso);
   temporizadorAviso = setTimeout(() => { aviso.hidden = true; }, esError ? 5000 : 2600);
+}
+
+
+// ---------------------------------------------------------------------
+// Frecuencias cardiacas: reposo < umbral ≤ máxima
+// (la base de datos también lo comprueba: regla deportistas_fc_coherentes)
+// ---------------------------------------------------------------------
+const MENSAJE_FC = 'Las frecuencias cardiacas no cuadran: la FC en reposo tiene que ser menor que la umbral, ' +
+  'y la umbral no puede ser mayor que la máxima.';
+
+// Devuelve el mensaje de error, o '' si todo está bien (o hay campos vacíos).
+function validarFc(maxima, umbral, reposo) {
+  if (umbral && reposo && umbral <= reposo) return MENSAJE_FC;
+  if (umbral && maxima && umbral > maxima) return MENSAJE_FC;
+  if (reposo && maxima && reposo >= maxima) return MENSAJE_FC;
+  return '';
 }
