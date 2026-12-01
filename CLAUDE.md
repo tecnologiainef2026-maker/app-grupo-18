@@ -57,6 +57,8 @@ Ideas clave:
 - Una tarea siempre pertenece a una sesión. Si además está en un circuito,
   ese circuito tiene que ser de la misma sesión (lo garantiza una clave
   foránea compuesta).
+- Alta de usuarios: entrenadores y deportistas se registran ellos mismos.
+  El deportista, al darse de alta, elige a su entrenador de la lista.
 - Seguridad: RLS activado en todas las tablas (`002_seguridad.sql`). Un
   entrenador solo ve a sus deportistas; un deportista solo ve lo suyo; sin
   iniciar sesión no se ve nada.

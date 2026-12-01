@@ -33,6 +33,7 @@ create table public.entrenadores (
 -- ---------------------------------------------------------------------
 -- DEPORTISTAS
 -- Relación "Entrena": un entrenador (1) entrena a muchos deportistas (N)
+-- El deportista se da de alta él mismo y después elige a su entrenador.
 -- -> la FK dni_entrenador va en la tabla del lado N (deportistas).
 -- ---------------------------------------------------------------------
 create table public.deportistas (
@@ -43,7 +44,6 @@ create table public.deportistas (
   foto             text,          -- URL de la foto (p. ej. en Supabase Storage)
   fecha_nacimiento date,
   deporte          text,
-  objetivos        text,          -- En el diagrama pone "Objetos"
   fc_maxima        smallint check (fc_maxima > 0),          -- pulsaciones/min
   fc_reposo        smallint check (fc_reposo > 0),          -- pulsaciones/min
   dni_entrenador   text
@@ -79,7 +79,7 @@ create table public.test_contrarreloj_30min (
   dni_deportista text not null
                  references public.deportistas (dni_deportista) on delete cascade,
   fecha          date not null default current_date,
-  resultado      numeric not null          -- p. ej. distancia (m) recorrida en 30 min
+  resultado      numeric not null          -- distancia (m) recorrida en 30 min
 );
 
 create table public.test_contrarreloj_2000m (
@@ -209,7 +209,7 @@ create table public.tareas_frecuencia (
   id_tarea   bigint primary key
              references public.tareas (id_tarea) on delete cascade,
   frecuencia numeric not null check (frecuencia > 0),
-  unidad     text not null              -- p. ej. 'rpm' (pendiente de confirmar las demás)
+  unidad     text not null check (unidad in ('rpm', 'pal/min'))  -- pal/min = paladas por minuto
 );
 
 

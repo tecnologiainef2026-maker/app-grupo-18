@@ -8,8 +8,9 @@
 --     con RLS activado, todo lo que no permite una política está prohibido.
 --   * El ENTRENADOR ve y gestiona a SUS deportistas y les prescribe
 --     sesiones, circuitos y tareas.
---   * El DEPORTISTA ve su ficha y sus sesiones, registra lo que ha hecho
---     (sesiones/tareas realizadas) y sus tests.
+--   * El DEPORTISTA se da de alta él mismo, elige a su entrenador, ve sus
+--     sesiones y registra lo que ha hecho (sesiones/tareas realizadas) y
+--     sus tests.
 --   * Cada usuario de Supabase Auth se reconoce por la columna usuario_id
 --     de entrenadores o deportistas.
 --
@@ -47,15 +48,6 @@ returns text
 language sql stable security definer set search_path = ''
 as $$
   select dni_deportista from public.deportistas
-  where usuario_id = (select auth.uid());
-$$;
-
--- DNI del entrenador del deportista que ha iniciado sesión.
-create function privado.mi_entrenador()
-returns text
-language sql stable security definer set search_path = ''
-as $$
-  select dni_entrenador from public.deportistas
   where usuario_id = (select auth.uid());
 $$;
 
@@ -162,12 +154,11 @@ alter table public.tareas_realizadas       enable row level security;
 -- ---------------------------------------------------------------------
 
 -- ENTRENADORES ---------------------------------------------------------
-create policy "entrenadores: ver mi ficha o la de mi entrenador"
+-- Cualquier usuario con sesión iniciada ve la lista de entrenadores,
+-- porque el deportista tiene que poder elegir el suyo al darse de alta.
+create policy "entrenadores: ver la lista de entrenadores"
   on public.entrenadores for select to authenticated
-  using (
-    usuario_id = (select auth.uid())
-    or dni_entrenador = (select privado.mi_entrenador())
-  );
+  using (true);
 
 create policy "entrenadores: darme de alta"
   on public.entrenadores for insert to authenticated
@@ -188,12 +179,10 @@ create policy "deportistas: ver mi ficha o las de mis deportistas"
     or dni_entrenador = (select privado.mi_dni_entrenador())
   );
 
-create policy "deportistas: alta propia o de un deportista mío"
+-- Cada deportista crea su propia ficha (y en ella elige entrenador).
+create policy "deportistas: darme de alta"
   on public.deportistas for insert to authenticated
-  with check (
-    usuario_id = (select auth.uid())
-    or dni_entrenador = (select privado.mi_dni_entrenador())
-  );
+  with check (usuario_id = (select auth.uid()));
 
 create policy "deportistas: editar mi ficha o las de mis deportistas"
   on public.deportistas for update to authenticated
