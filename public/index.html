@@ -114,7 +114,17 @@
       <h1 id="saludo">Hola</h1>
       <p id="descripcion-rol" class="subtitulo"></p>
       <p id="mi-entrenador" hidden></p>
-      <p id="aviso-proximamente" class="aviso">Próximamente: sesiones, tareas y tests.</p>
+      <p id="aviso-proximamente" class="aviso">Próximamente: tests de rendimiento.</p>
+
+      <!-- Solo para deportistas: sus sesiones -->
+      <div id="panel-deportista" hidden>
+        <h2>Mis sesiones</h2>
+        <p id="sin-mis-sesiones" class="aviso" hidden>
+          Todavía no tienes sesiones. Cuando tu entrenador te prescriba una,
+          aparecerá aquí.
+        </p>
+        <ul id="lista-mis-sesiones" class="lista"></ul>
+      </div>
 
       <!-- Solo para entrenadores: la lista de sus deportistas -->
       <div id="panel-entrenador" hidden>
@@ -185,6 +195,40 @@
       <p id="mensaje-sesion" class="mensaje" role="alert" hidden></p>
     </section>
 
+    <!-- VISTA: detalle de una sesión (la usan el deportista y el entrenador) -->
+    <section id="vista-sesion" class="tarjeta" hidden>
+      <button id="volver-sesion" class="enlace-volver" data-volver="inicio">← Volver</button>
+      <h1 id="sesion-titulo"></h1>
+      <p id="sesion-prescrita" class="subtitulo"></p>
+
+      <form id="formulario-realizado">
+        <div class="encabezado-seccion">
+          <h2>Tareas</h2>
+          <button type="button" id="boton-todas-completadas" class="boton-secundario boton-pequeno">
+            Marcar todas como completadas
+          </button>
+        </div>
+        <p id="ayuda-registro" class="ayuda">
+          Debajo de cada tarea, apunta cómo te ha ido. Rellena solo lo que sepas.
+        </p>
+        <div id="detalle-tareas"></div>
+
+        <h2>Resumen de la sesión</h2>
+        <p id="sin-registro" class="aviso" hidden>El deportista aún no ha registrado esta sesión.</p>
+        <fieldset id="campos-resumen" class="rejilla">
+          <label>Duración real <small>(min)</small> <input type="number" name="duracion_real_min" min="0"></label>
+          <label>RPE <small>(0-10)</small> <input type="number" name="rpe_real" min="0" max="10"></label>
+          <label>FC media <small>(ppm)</small> <input type="number" name="fc_media" min="1" max="250"></label>
+          <label>Ritmo medio <small>(min/km)</small> <input type="text" name="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
+          <label>Potencia media <small>(W)</small> <input type="number" name="potencia_media_w" min="0" step="any"></label>
+          <label>Distancia <small>(km)</small> <input type="number" name="distancia_km" min="0" step="any"></label>
+        </fieldset>
+
+        <button type="submit" id="boton-guardar-realizado">Guardar lo realizado</button>
+      </form>
+      <p id="mensaje-realizado" class="mensaje" role="alert" hidden></p>
+    </section>
+
     <!-- PLANTILLAS: trozos de HTML que JavaScript copia cada vez que se
          añade una tarea o un circuito. <template> no se ve en la página. -->
     <template id="plantilla-tarea">
@@ -231,6 +275,25 @@
       </fieldset>
     </template>
 
+    <!-- Lo que el deportista apunta de cada tarea (vista de detalle) -->
+    <template id="plantilla-registro-tarea">
+      <div class="registro-tarea rejilla">
+        <label>Estado
+          <select data-campo="estado">
+            <option value="pendiente">Pendiente</option>
+            <option value="completada">Completada</option>
+            <option value="parcial">Parcial</option>
+            <option value="no_realizada">No realizada</option>
+          </select>
+        </label>
+        <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_real_min" min="0" step="any"></label>
+        <label>FC media <small>(ppm)</small> <input type="number" data-campo="fc_media" min="1" max="250"></label>
+        <label>Ritmo <small>(min/km)</small> <input type="text" data-campo="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
+        <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_media_w" min="0" step="any"></label>
+        <label>Distancia <small>(km)</small> <input type="number" data-campo="distancia_km" min="0" step="any"></label>
+      </div>
+    </template>
+
     <template id="plantilla-circuito">
       <fieldset class="bloque circuito">
         <div class="bloque-cabecera">
@@ -245,11 +308,14 @@
   </main>
 
   <!-- 1º la librería de Supabase (versión fija), 2º nuestra configuración,
-       3º las pantallas del entrenador, 4º la lógica principal, que arranca
-       la app. El orden importa. -->
+       3º las utilidades comunes, 4º las pantallas, 5º la lógica principal,
+       que arranca la app. El orden importa. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="/js/config.js"></script>
+  <script src="/js/utilidades.js"></script>
   <script src="/js/entrenador.js"></script>
+  <script src="/js/deportista.js"></script>
+  <script src="/js/sesion.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

@@ -171,7 +171,20 @@ button.elemento-lista:hover { background: #eef4ff; border-color: var(--principal
 .detalle { color: var(--texto-suave); font-size: 0.9rem; }
 
 .fila-sesion { flex-direction: row; align-items: center; gap: 12px; }
-.fila-sesion > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.texto-sesion {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: none;
+  color: var(--texto);
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+}
+.texto-sesion:hover { background: none; }
+.texto-sesion:hover strong { color: var(--principal); text-decoration: underline; }
 
 .etiqueta { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .etiqueta.realizada { background: var(--exito-fondo); color: var(--exito-texto); }
@@ -234,3 +247,17 @@ button.elemento-lista:hover { background: #eef4ff; border-color: var(--principal
 /* Campos uno al lado del otro: alineados por abajo aunque una etiqueta
    lleve unidad, p. ej. "Duración (min)", y la otra no. */
 .fila > label, .rejilla > label { justify-content: flex-end; }
+
+/* Detalle de una sesión ------------------------------------------------ */
+#detalle-tareas { display: flex; flex-direction: column; gap: 12px; }
+#detalle-tareas .circuito { gap: 12px; }
+.objetivo-tarea { font-weight: 600; color: var(--principal); }
+
+/* Lo que apunta el deportista, separado de lo prescrito con una línea */
+.registro-tarea { border-top: 1px dashed var(--borde); padding-top: 10px; margin-top: 4px; }
+
+/* Un fieldset usado como rejilla no debe ensanchar la página */
+fieldset.rejilla { min-width: 0; }
+
+/* Campos bloqueados (el entrenador ve lo registrado en solo lectura) */
+input:disabled, select:disabled { background: var(--fondo); color: var(--texto); opacity: 1; }

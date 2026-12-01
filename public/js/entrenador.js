@@ -6,10 +6,10 @@
 //   * Vista "Nueva sesión": formulario para prescribir una sesión con
 //     tareas sueltas y circuitos.
 //
-// Usa funciones de app.js (mostrarVista, mostrarMensaje, traducirError...).
-// app.js se carga DESPUÉS, pero no pasa nada: estas funciones solo se
-// ejecutan cuando el usuario ya está dentro, y para entonces todo está
-// cargado.
+// Usa funciones de utilidades.js (mostrarMensaje, formatearFecha...) y de
+// app.js (mostrarVista). app.js se carga DESPUÉS, pero no pasa nada: estas
+// funciones solo se ejecutan cuando el usuario ya está dentro, y para
+// entonces todo está cargado.
 // =====================================================================
 
 
@@ -18,40 +18,6 @@ const estadoEntrenador = {
   perfil: null,             // { id_entrenador, nombre, ... } del entrenador
   deportistaActual: null,   // deportista que está mirando
 };
-
-
-// ---------------------------------------------------------------------
-// Utilidades de formato
-// ---------------------------------------------------------------------
-
-// "2026-12-05" -> "05/12/2026"
-function formatearFecha(fechaISO) {
-  if (!fechaISO) return '';
-  const [anio, mes, dia] = fechaISO.split('-');
-  return `${dia}/${mes}/${anio}`;
-}
-
-// Edad en años a partir de la fecha de nacimiento.
-function calcularEdad(fechaISO) {
-  if (!fechaISO) return null;
-  const hoy = new Date();
-  const nacimiento = new Date(fechaISO);
-  let edad = hoy.getFullYear() - nacimiento.getFullYear();
-  const aunNoCumplido =
-    hoy.getMonth() < nacimiento.getMonth() ||
-    (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate());
-  if (aunNoCumplido) edad--;
-  return edad;
-}
-
-// Crea un elemento HTML con texto (textContent evita que un nombre con
-// símbolos raros se interprete como HTML).
-function crearElemento(etiqueta, texto, clase) {
-  const elemento = document.createElement(etiqueta);
-  if (texto !== undefined) elemento.textContent = texto;
-  if (clase) elemento.className = clase;
-  return elemento;
-}
 
 
 // ---------------------------------------------------------------------
@@ -142,7 +108,9 @@ async function cargarSesiones() {
     const realizada = Array.isArray(registro) ? registro.length > 0 : Boolean(registro);
 
     const item = crearElemento('li', undefined, 'elemento-lista fila-sesion');
-    const texto = document.createElement('div');
+    // El texto es un botón: al pulsarlo se abre el detalle (sesion.js).
+    const texto = crearElemento('button', undefined, 'texto-sesion');
+    texto.addEventListener('click', () => abrirSesion(sesion.id_sesion, 'entrenador'));
     const cabecera = formatearFecha(sesion.fecha) + (sesion.hora ? ` · ${sesion.hora.slice(0, 5)}` : '');
     texto.append(crearElemento('strong', cabecera));
     const detalles = [];
@@ -245,18 +213,6 @@ function renumerarBloques() {
 // Lee el valor de un campo de un bloque (tarea o circuito).
 function leerCampo(bloque, campo) {
   return bloque.querySelector(`[data-campo="${campo}"]`).value.trim();
-}
-
-// El ritmo en min/km se escribe "4:30"; lo guardamos como 4.5 minutos.
-// En km/h se escribe un número normal ("12" o "12,5").
-function leerRitmo(texto) {
-  if (!texto) return null;
-  if (texto.includes(':')) {
-    const [minutos, segundos] = texto.split(':').map(Number);
-    if (Number.isNaN(minutos) || Number.isNaN(segundos) || segundos >= 60) return NaN;
-    return minutos + segundos / 60;
-  }
-  return Number(texto.replace(',', '.'));
 }
 
 // Convierte una tarea del formulario en los datos para la base de datos.

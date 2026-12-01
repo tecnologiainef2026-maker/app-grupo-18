@@ -19,6 +19,7 @@ const vistas = {
   inicio:   document.getElementById('vista-inicio'),
   deportista:  document.getElementById('vista-deportista'),   // entrenador.js
   nuevaSesion: document.getElementById('vista-nueva-sesion'), // entrenador.js
+  sesion:      document.getElementById('vista-sesion'),       // sesion.js
 };
 
 const botonSalir = document.getElementById('boton-salir');
@@ -49,59 +50,7 @@ function mostrarVista(nombre) {
   botonSalir.hidden = nombre === 'acceso' || nombre === 'cargando';
 }
 
-// Muestra un mensaje de error o de éxito debajo de un formulario.
-function mostrarMensaje(elemento, texto, tipo = 'error') {
-  elemento.textContent = texto;
-  elemento.className = 'mensaje ' + tipo;
-  elemento.hidden = false;
-}
-
-function ocultarMensaje(elemento) {
-  elemento.hidden = true;
-}
-
-// Supabase devuelve los errores en inglés: traducimos los más comunes.
-function traducirError(error) {
-  const texto = error.message || '';
-  if (texto.includes('Invalid login credentials')) return 'Correo o contraseña incorrectos.';
-  if (texto.includes('User already registered')) return 'Ya existe una cuenta con ese correo.';
-  if (texto.includes('Password should be at least')) return 'La contraseña debe tener al menos 8 caracteres.';
-  if (texto.includes('Unable to validate email')) return 'El correo no es válido.';
-  if (texto.includes('rate limit')) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
-  if (texto.includes('Failed to fetch')) return 'No hay conexión con el servidor. Revisa tu internet.';
-  // Código 23505 de PostgreSQL = valor repetido en una columna "unique".
-  // La columna repetida viene en "details", p. ej. "Key (dni_deportista)=(...)".
-  if (error.code === '23505') {
-    const detalle = texto + ' ' + (error.details || '');
-    if (detalle.includes('dni_')) return 'Ese DNI ya está registrado.';
-    if (detalle.includes('correo')) return 'Ese correo ya está registrado como entrenador.';
-    if (detalle.includes('usuario_id')) return 'Tu cuenta ya tiene una ficha. Recarga la página.';
-    return 'Ya existe una ficha con esos datos.';
-  }
-  // 23514 = un valor no cumple una regla "check" (p. ej. RPE mayor que 10).
-  if (error.code === '23514') return 'Algún valor está fuera de lo permitido. Revisa los números.';
-  // 42501 = RLS ha bloqueado la operación.
-  if (error.code === '42501') return 'No tienes permiso para hacer eso.';
-  return 'Ha ocurrido un error: ' + texto;
-}
-
-// Desactiva el botón de un formulario mientras se espera a Supabase,
-// para que no se envíe dos veces.
-function bloquearFormulario(formulario, bloquear) {
-  formulario.querySelector('button[type="submit"]').disabled = bloquear;
-}
-
-// Convierte un campo vacío en null (la base de datos espera null, no "").
-function valorONulo(valor) {
-  const limpio = (valor || '').trim();
-  return limpio === '' ? null : limpio;
-}
-
-function numeroONulo(valor) {
-  const limpio = valorONulo(valor);
-  return limpio === null ? null : Number(limpio);
-}
-
+// El resto de utilidades (mostrarMensaje, traducirError...) está en utilidades.js.
 
 // ---------------------------------------------------------------------
 // Arranque: ¿quién es el usuario y qué vista le toca?
@@ -121,7 +70,7 @@ async function buscarPerfil(idUsuario) {
 
   const deportista = await clienteSupabase
     .from('deportistas')
-    .select('nombre, deporte')
+    .select('dni_deportista, nombre, deporte')
     .eq('usuario_id', idUsuario)
     .maybeSingle();
   if (deportista.error) throw deportista.error;
@@ -319,6 +268,7 @@ async function pintarInicio(perfil) {
   const miEntrenador = document.getElementById('mi-entrenador');
   miEntrenador.hidden = true;
   document.getElementById('panel-entrenador').hidden = perfil.rol !== 'entrenador';
+  document.getElementById('panel-deportista').hidden = perfil.rol !== 'deportista';
   document.getElementById('aviso-proximamente').hidden = perfil.rol === 'entrenador';
 
   if (perfil.rol === 'entrenador') {
@@ -340,6 +290,8 @@ async function pintarInicio(perfil) {
     ? `Tu entrenador: ${suyo.nombre}`
     : 'Todavía no has elegido entrenador.';
   miEntrenador.hidden = false;
+
+  await cargarMisSesiones(perfil);   // está en deportista.js
 }
 
 

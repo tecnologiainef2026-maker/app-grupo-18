@@ -24,10 +24,19 @@ registro**:
   paso de compilación** (nada de npm build, React, Vite…). Los ficheros que se
   publican están en `public/`:
   - `public/index.html`: la única página; tiene varias "vistas" (acceso,
-    ficha, inicio) que se enseñan u ocultan desde JavaScript.
+    ficha, inicio, deportista, nueva sesión, detalle de sesión) que se
+    enseñan u ocultan desde JavaScript.
   - `public/css/estilos.css`: estilos (colores en variables al principio).
   - `public/js/config.js`: URL de Supabase y clave **publishable** (pública).
-  - `public/js/app.js`: la lógica de la app.
+  - `public/js/utilidades.js`: funciones comunes (mensajes, errores en
+    español, formatos de fecha y ritmo).
+  - `public/js/entrenador.js`: "Mis deportistas", sesiones de un deportista
+    y formulario "Nueva sesión" (tareas y circuitos).
+  - `public/js/deportista.js`: "Mis sesiones" del deportista.
+  - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
+    realizado y el entrenador lo ve en solo lectura.
+  - `public/js/app.js`: arranque, login, registro y ficha. Se carga el
+    último porque es el que pone la app en marcha.
 - **Base de datos y login:** Supabase (PostgreSQL + Supabase Auth). Se usa
   **supabase-js cargado desde un CDN** con una etiqueta `<script>`, sin
   instalar nada.
