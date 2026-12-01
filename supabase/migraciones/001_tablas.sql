@@ -11,7 +11,7 @@
 --   * PK = clave primaria (identifica cada fila).
 --     FK = clave foránea (apunta a la PK de otra tabla).
 --
--- IMPORTANTE: este fichero NO se ha aplicado todavía a Supabase.
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-01.
 -- =====================================================================
 
 

@@ -14,7 +14,7 @@
 --   * Cada usuario de Supabase Auth se reconoce por la columna usuario_id
 --     de entrenadores o deportistas.
 --
--- IMPORTANTE: este fichero NO se ha aplicado todavía a Supabase.
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-01.
 -- =====================================================================
 
 
