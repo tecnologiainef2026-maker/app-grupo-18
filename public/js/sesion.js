@@ -5,13 +5,17 @@
 //   * DEPORTISTA: ve lo que le han prescrito y apunta lo que ha hecho
 //     (tabla tareas_realizadas para cada tarea y sesiones_realizadas para
 //     el resumen de la sesión).
-//   * ENTRENADOR: ve lo mismo, pero en modo solo lectura.
+//   * ENTRENADOR: ve lo mismo, pero en modo solo lectura, y puede
+//     eliminar la sesión.
+// Se abre en el panel lateral (abrirHoja está en app.js).
 // =====================================================================
 
 
 const estadoSesion = {
   idSesion: null,
   rol: null,          // 'deportista' o 'entrenador'
+  dni: null,          // deportista de la sesión
+  desdeFicha: false,  // true si se abrió desde la ficha del deportista
 };
 
 const formularioRealizado = document.getElementById('formulario-realizado');
@@ -32,28 +36,29 @@ const TIPOS_OBJETIVO = [
 // ---------------------------------------------------------------------
 // Abrir una sesión: cargar datos y pintarlos
 // ---------------------------------------------------------------------
-async function abrirSesion(idSesion, rol) {
+async function abrirSesion(idSesion, desdeFicha = false) {
+  const rol = D.perfil.rol;
   estadoSesion.idSesion = idSesion;
   estadoSesion.rol = rol;
+  estadoSesion.desdeFicha = desdeFicha;
   ocultarMensaje(mensajeRealizado);
   contenedorTareas.replaceChildren();
   formularioRealizado.reset();
 
-  // El botón "← Volver" lleva a sitios distintos según el rol.
-  const volver = document.getElementById('volver-sesion');
-  volver.dataset.volver = rol === 'entrenador' ? 'deportista' : 'inicio';
-  volver.textContent = rol === 'entrenador' ? '← Sesiones del deportista' : '← Mis sesiones';
+  // "← Volver a la ficha" solo si el entrenador venía de la ficha.
+  document.getElementById('volver-sesion').hidden = !desdeFicha;
 
   document.getElementById('sesion-titulo').textContent = 'Cargando…';
   document.getElementById('sesion-prescrita').textContent = '';
-  mostrarVista('sesion');
+  document.getElementById('sesion-etiquetas').replaceChildren();
+  abrirHoja('vista-sesion');
 
   // Tres consultas separadas (sesión, circuitos y tareas). Entre paréntesis
   // pedimos también las tablas relacionadas por clave foránea: así cada
   // tarea llega con sus objetivos y con lo que haya registrado el deportista.
   const [sesion, circuitos, tareas] = await Promise.all([
     clienteSupabase.from('sesiones')
-      .select('id_sesion, fecha, hora, duracion_min, objetivo, rpe_previsto, sesiones_realizadas(*)')
+      .select('id_sesion, dni_deportista, fecha, hora, duracion_min, objetivo, rpe_previsto, sesiones_realizadas(*)')
       .eq('id_sesion', idSesion)
       .single(),
     clienteSupabase.from('circuitos')
@@ -81,8 +86,17 @@ async function abrirSesion(idSesion, rol) {
 }
 
 function pintarCabecera(sesion) {
+  estadoSesion.dni = sesion.dni_deportista;
+  const deportista = deportistaPorDni(sesion.dni_deportista) || {};
+  document.getElementById('sesion-antetitulo').textContent = estadoSesion.rol === 'entrenador'
+    ? `Sesión de ${deportista.nombre || 'deportista'}`
+    : 'Sesión';
+  // Etiquetas: deporte y estado ("Planificada", "Hecho 92 %"...).
+  const resumen = D.sesiones.find((s) => s.id_sesion === sesion.id_sesion);
+  document.getElementById('sesion-etiquetas').innerHTML =
+    chipDeporte(deportista.deporte) + (resumen ? etiquetaEstado(resumen) : '');
   document.getElementById('sesion-titulo').textContent =
-    formatearFecha(sesion.fecha) + (sesion.hora ? ` · ${sesion.hora.slice(0, 5)}` : '');
+    formatearDia(sesion.fecha) + (sesion.hora ? ` · ${sesion.hora.slice(0, 5)}` : '');
   const partes = [];
   if (sesion.objetivo) partes.push(sesion.objetivo);
   if (sesion.duracion_min) partes.push(`${sesion.duracion_min} min`);
@@ -169,6 +183,7 @@ function aplicarModo(rol, realizada) {
     control.disabled = soloLectura;
   }
   document.getElementById('boton-guardar-realizado').hidden = soloLectura;
+  document.getElementById('boton-eliminar-sesion').hidden = !soloLectura;
   document.getElementById('boton-todas-completadas').hidden = soloLectura;
   document.getElementById('ayuda-registro').textContent = soloLectura
     ? 'Debajo de cada tarea está lo que ha apuntado el deportista.'
@@ -238,7 +253,36 @@ formularioRealizado.addEventListener('submit', async (evento) => {
     return;
   }
 
-  // Volvemos a "Mis sesiones", que ya la mostrará como Realizada.
-  await cargarMisSesiones(perfilDeportista);
-  mostrarVista('inicio');
+  // Recargamos los datos para que la sesión salga ya como "Hecho X %".
+  await cargarDatos();
+  cerrarHoja();
+  pintarVistaActual();
+  avisar('Sesión registrada');
+});
+
+
+// ---------------------------------------------------------------------
+// Eliminar la sesión (solo el entrenador)
+// ---------------------------------------------------------------------
+document.getElementById('boton-eliminar-sesion').addEventListener('click', async () => {
+  const seguro = confirm('¿Eliminar esta sesión? Se borrarán también sus tareas, ' +
+    'sus circuitos y lo que haya registrado el deportista.');
+  if (!seguro) return;
+
+  // Gracias a ON DELETE CASCADE, al borrar la sesión se borran solos sus
+  // circuitos, tareas, objetivos y registros.
+  const { error } = await clienteSupabase.from('sesiones').delete().eq('id_sesion', estadoSesion.idSesion);
+  if (error) {
+    mostrarMensaje(mensajeRealizado, traducirError(error));
+    return;
+  }
+  await cargarDatos();
+  avisar('Sesión eliminada');
+  if (estadoSesion.desdeFicha) abrirFichaDeportista(estadoSesion.dni);
+  else cerrarHoja();
+  pintarVistaActual();
+});
+
+document.getElementById('volver-sesion').addEventListener('click', () => {
+  abrirFichaDeportista(estadoSesion.dni);
 });

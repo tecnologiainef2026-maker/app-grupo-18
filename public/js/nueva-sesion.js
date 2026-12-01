@@ -1,152 +1,13 @@
 // =====================================================================
-// entrenador.js — Pantallas del entrenador
+// nueva-sesion.js — Formulario "Nueva sesión" (solo entrenador)
 //
-//   * Lista de "Mis deportistas" (dentro de la vista de inicio).
-//   * Vista de un deportista: sus datos y sus sesiones.
-//   * Vista "Nueva sesión": formulario para prescribir una sesión con
-//     tareas sueltas y circuitos.
+// Se abre en el panel lateral. El entrenador elige el deportista, los
+// datos de la sesión y añade tareas sueltas y circuitos. Un circuito es un
+// grupo de tareas que se repite varias series seguidas.
 //
-// Usa funciones de utilidades.js (mostrarMensaje, formatearFecha...) y de
-// app.js (mostrarVista). app.js se carga DESPUÉS, pero no pasa nada: estas
-// funciones solo se ejecutan cuando el usuario ya está dentro, y para
-// entonces todo está cargado.
+// Al guardar se crean filas en: sesiones, circuitos, tareas y, para cada
+// objetivo rellenado, en tareas_distancia / tareas_potencia / ...
 // =====================================================================
-
-
-// Datos que recordamos mientras el entrenador navega.
-const estadoEntrenador = {
-  perfil: null,             // { id_entrenador, nombre, ... } del entrenador
-  deportistaActual: null,   // deportista que está mirando
-};
-
-
-// ---------------------------------------------------------------------
-// Lista "Mis deportistas"
-// ---------------------------------------------------------------------
-async function cargarMisDeportistas(perfil) {
-  estadoEntrenador.perfil = perfil;
-  const lista = document.getElementById('lista-deportistas');
-  const vacio = document.getElementById('sin-deportistas');
-  lista.replaceChildren();   // vacía la lista
-
-  // RLS ya solo devuelve los deportistas de este entrenador; el .eq() lo
-  // deja claro al leer el código.
-  const { data, error } = await clienteSupabase
-    .from('deportistas')
-    .select('dni_deportista, nombre, deporte, fecha_nacimiento, fc_maxima, fc_reposo')
-    .eq('id_entrenador', perfil.id_entrenador)
-    .order('nombre');
-
-  if (error) {
-    vacio.textContent = traducirError(error);
-    vacio.hidden = false;
-    return;
-  }
-
-  vacio.hidden = data.length > 0;
-  for (const deportista of data) {
-    const boton = crearElemento('button', undefined, 'elemento-lista');
-    boton.append(crearElemento('strong', deportista.nombre));
-    boton.append(crearElemento('span', resumenDeportista(deportista), 'detalle'));
-    boton.addEventListener('click', () => abrirDeportista(deportista));
-    const item = document.createElement('li');
-    item.append(boton);
-    lista.append(item);
-  }
-}
-
-// "Remo · 24 años · FC máx 190 · FC reposo 50"
-function resumenDeportista(deportista) {
-  const partes = [];
-  if (deportista.deporte) partes.push(deportista.deporte);
-  const edad = calcularEdad(deportista.fecha_nacimiento);
-  if (edad !== null) partes.push(`${edad} años`);
-  if (deportista.fc_maxima) partes.push(`FC máx ${deportista.fc_maxima}`);
-  if (deportista.fc_reposo) partes.push(`FC reposo ${deportista.fc_reposo}`);
-  return partes.join(' · ') || 'Sin datos todavía';
-}
-
-
-// ---------------------------------------------------------------------
-// Vista de un deportista: sus sesiones
-// ---------------------------------------------------------------------
-async function abrirDeportista(deportista) {
-  estadoEntrenador.deportistaActual = deportista;
-  document.getElementById('deportista-nombre').textContent = deportista.nombre;
-  document.getElementById('deportista-datos').textContent = resumenDeportista(deportista);
-  ocultarMensaje(document.getElementById('mensaje-deportista'));
-  mostrarVista('deportista');
-  await Promise.all([
-    cargarSesiones(),
-    testsVistaEntrenador.cargar(deportista.dni_deportista),   // tests.js
-  ]);
-}
-
-async function cargarSesiones() {
-  const deportista = estadoEntrenador.deportistaActual;
-  const lista = document.getElementById('lista-sesiones');
-  const vacio = document.getElementById('sin-sesiones');
-  const mensaje = document.getElementById('mensaje-deportista');
-  lista.replaceChildren();
-
-  // sesiones_realizadas(id_sesion) trae también el registro realizado, si
-  // existe, gracias a la clave foránea entre las dos tablas.
-  const { data, error } = await clienteSupabase
-    .from('sesiones')
-    .select('id_sesion, fecha, hora, duracion_min, objetivo, rpe_previsto, sesiones_realizadas(id_sesion)')
-    .eq('dni_deportista', deportista.dni_deportista)
-    .order('fecha', { ascending: false })
-    .order('hora', { ascending: false });
-
-  if (error) {
-    mostrarMensaje(mensaje, traducirError(error));
-    return;
-  }
-
-  vacio.hidden = data.length > 0;
-  for (const sesion of data) {
-    // La relación es 1:1, pero según la versión puede llegar como objeto
-    // o como lista: contemplamos los dos casos.
-    const registro = sesion.sesiones_realizadas;
-    const realizada = Array.isArray(registro) ? registro.length > 0 : Boolean(registro);
-
-    const item = crearElemento('li', undefined, 'elemento-lista fila-sesion');
-    // El texto es un botón: al pulsarlo se abre el detalle (sesion.js).
-    const texto = crearElemento('button', undefined, 'texto-sesion');
-    texto.addEventListener('click', () => abrirSesion(sesion.id_sesion, 'entrenador'));
-    const cabecera = formatearFecha(sesion.fecha) + (sesion.hora ? ` · ${sesion.hora.slice(0, 5)}` : '');
-    texto.append(crearElemento('strong', cabecera));
-    const detalles = [];
-    if (sesion.objetivo) detalles.push(sesion.objetivo);
-    if (sesion.duracion_min) detalles.push(`${sesion.duracion_min} min`);
-    if (sesion.rpe_previsto !== null) detalles.push(`RPE ${sesion.rpe_previsto}`);
-    texto.append(crearElemento('span', detalles.join(' · ') || 'Sin detalles', 'detalle'));
-
-    const estado = crearElemento('span', realizada ? 'Realizada' : 'Pendiente',
-      realizada ? 'etiqueta realizada' : 'etiqueta pendiente');
-
-    const borrar = crearElemento('button', 'Eliminar', 'boton-secundario boton-pequeno');
-    borrar.addEventListener('click', () => eliminarSesion(sesion));
-
-    item.append(texto, estado, borrar);
-    lista.append(item);
-  }
-}
-
-async function eliminarSesion(sesion) {
-  const seguro = confirm(`¿Eliminar la sesión del ${formatearFecha(sesion.fecha)}? ` +
-    'Se borrarán también sus tareas y lo que haya registrado el deportista.');
-  if (!seguro) return;
-
-  // Gracias a ON DELETE CASCADE, al borrar la sesión se borran solos sus
-  // circuitos, tareas, objetivos y registros.
-  const { error } = await clienteSupabase.from('sesiones').delete().eq('id_sesion', sesion.id_sesion);
-  if (error) {
-    mostrarMensaje(document.getElementById('mensaje-deportista'), traducirError(error));
-    return;
-  }
-  await cargarSesiones();
-}
 
 
 // ---------------------------------------------------------------------
@@ -158,19 +19,37 @@ const plantillaTarea = document.getElementById('plantilla-tarea');
 const plantillaCircuito = document.getElementById('plantilla-circuito');
 const mensajeSesion = document.getElementById('mensaje-sesion');
 
-document.getElementById('boton-nueva-sesion').addEventListener('click', abrirNuevaSesion);
+// Se puede abrir desde la ficha de un deportista (ya elegido) o desde
+// "Nueva sesión" en el panel o en Sesiones (hay que elegirlo).
+let nuevaSesionDesdeFicha = false;
 
-function abrirNuevaSesion() {
+function abrirNuevaSesion(dni = '', desdeFicha = false) {
+  if (!D.deportistas.length) {
+    avisar('Aún no tienes deportistas: cuando uno te elija como entrenador podrás prescribirle sesiones.', true);
+    return;
+  }
+  nuevaSesionDesdeFicha = desdeFicha;
   formularioSesion.reset();
   contenedorBloques.replaceChildren();
   ocultarMensaje(mensajeSesion);
-  // Por defecto, la fecha de hoy.
-  formularioSesion.elements.fecha.value = new Date().toISOString().slice(0, 10);
-  document.getElementById('nueva-sesion-para').textContent =
-    `Para ${estadoEntrenador.deportistaActual.nombre}`;
+
+  // Desplegable con los deportistas del entrenador.
+  const selector = formularioSesion.elements.dni_deportista;
+  selector.replaceChildren(new Option('Elige un deportista…', ''));
+  for (const deportista of D.deportistas) {
+    selector.append(new Option(deportista.nombre, deportista.dni_deportista));
+  }
+  selector.value = dni;
+
+  formularioSesion.elements.fecha.value = hoyISO();   // por defecto, hoy
+  document.getElementById('volver-nueva-sesion').hidden = !desdeFicha;
   anadirTarea(contenedorBloques);   // empezamos con una tarea vacía
-  mostrarVista('nuevaSesion');
+  abrirHoja('vista-nueva-sesion');
 }
+
+document.getElementById('volver-nueva-sesion').addEventListener('click', () => {
+  abrirFichaDeportista(formularioSesion.elements.dni_deportista.value);
+});
 
 // Añade una tarea dentro de "contenedor" (la sesión o un circuito).
 function anadirTarea(contenedor) {
@@ -292,8 +171,12 @@ formularioSesion.addEventListener('submit', async (evento) => {
     mostrarMensaje(mensajeSesion, traducirError(error));
     return;
   }
-  mostrarVista('deportista');
-  await cargarSesiones();
+  const dni = formularioSesion.elements.dni_deportista.value;
+  await cargarDatos();
+  avisar('Sesión guardada');
+  if (nuevaSesionDesdeFicha) abrirFichaDeportista(dni);
+  else cerrarHoja();
+  pintarVistaActual();
 });
 
 // Guarda la sesión paso a paso. Si algo falla a mitad, borra la sesión
@@ -305,8 +188,8 @@ async function guardarSesion(pasos) {
   // 1. La sesión. Con .select().single() Supabase nos devuelve la fila
   //    creada, y así conocemos el id_sesion que ha generado la base de datos.
   const sesion = await clienteSupabase.from('sesiones').insert({
-    dni_deportista: estadoEntrenador.deportistaActual.dni_deportista,
-    id_entrenador: estadoEntrenador.perfil.id_entrenador,
+    dni_deportista: datos.get('dni_deportista'),
+    id_entrenador: D.perfil.id_entrenador,
     fecha: datos.get('fecha'),
     hora: valorONulo(datos.get('hora')),
     duracion_min: numeroONulo(datos.get('duracion_min')),

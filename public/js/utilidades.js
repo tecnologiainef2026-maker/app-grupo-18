@@ -124,3 +124,123 @@ function uno(valor) {
   if (Array.isArray(valor)) return valor[0] || null;
   return valor || null;
 }
+
+
+// ---------------------------------------------------------------------
+// Para pintar HTML con texto de la base de datos
+// ---------------------------------------------------------------------
+
+// "Escapa" un texto: convierte < > & " ' en códigos HTML. Así, si alguien
+// se llama "<b>Ana</b>", se ve tal cual y no se interpreta como HTML.
+// IMPORTANTE: todo dato que venga de Supabase y se meta en un innerHTML
+// tiene que pasar por esc().
+function esc(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+
+// ---------------------------------------------------------------------
+// Fechas
+// ---------------------------------------------------------------------
+
+// Fecha de hoy en formato "2026-12-01", con la hora LOCAL del usuario.
+// (toISOString() usa la hora de Greenwich y de noche daría el día equivocado.)
+function hoyISO(desplazamientoDias = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + desplazamientoDias);
+  const dos = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+
+// "2026-12-01" -> objeto Date a medianoche local.
+function aFecha(fechaISO) {
+  const [anio, mes, dia] = fechaISO.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
+
+// "2026-12-01" -> "Martes, 1 de diciembre de 2026"
+function formatearDia(fechaISO) {
+  if (!fechaISO) return 'Sin fecha';
+  const texto = aFecha(fechaISO).toLocaleDateString('es-ES',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// "2026-12-01" -> "1 dic"
+function formatearFechaCorta(fechaISO) {
+  if (!fechaISO) return '—';
+  return aFecha(fechaISO).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+
+// 75 -> "1 h 15 min"; 40 -> "40 min"
+function formatearMinutos(minutos) {
+  const total = Math.round(Number(minutos) || 0);
+  const horas = Math.floor(total / 60);
+  const resto = total % 60;
+  if (!horas) return `${resto} min`;
+  return `${horas} h` + (resto ? ` ${resto} min` : '');
+}
+
+// Número con coma decimal: 21.5 -> "21,5"
+function formatearNumero(valor) {
+  return String(valor).replace('.', ',');
+}
+
+
+// ---------------------------------------------------------------------
+// Deportes (cada uno con su color en estilos.css: .dep-ciclismo, ...)
+// ---------------------------------------------------------------------
+const DEPORTES = {
+  ciclismo:   'Ciclismo',
+  piraguismo: 'Piragüismo',
+  carrera:    'Carrera de fondo',
+};
+
+// Fichas antiguas pueden tener el deporte escrito a mano ("Remo", "BTT"...).
+// Esta función lo convierte en una de las tres claves si se parece, o en
+// '' si no (y entonces se usa un color neutro).
+function claveDeporte(texto) {
+  const t = String(texto || '').toLowerCase();
+  if (DEPORTES[t]) return t;
+  if (t.includes('cicl') || t.includes('bici')) return 'ciclismo';
+  if (t.includes('pirag') || t.includes('kayak') || t.includes('canoa')) return 'piraguismo';
+  if (t.includes('carrera') || t.includes('correr') || t.includes('fondo') || t.includes('running')) return 'carrera';
+  return '';
+}
+
+function nombreDeporte(texto) {
+  return DEPORTES[claveDeporte(texto)] || texto || '';
+}
+
+// Etiqueta de color con el deporte: <span class="chip dep-ciclismo">Ciclismo</span>
+function chipDeporte(texto) {
+  if (!texto) return '';
+  return `<span class="chip dep-${claveDeporte(texto)}">${esc(nombreDeporte(texto))}</span>`;
+}
+
+// Círculo con las iniciales (o la foto, si hay URL).
+function avatar(deportista, clase = '') {
+  const deporte = 'dep-' + claveDeporte(deportista.deporte);
+  if (deportista.foto) {
+    return `<img class="avatar ${clase} ${deporte}" src="${esc(deportista.foto)}" alt="">`;
+  }
+  const iniciales = String(deportista.nombre || '?').trim().split(/\s+/)
+    .slice(0, 2).map((palabra) => palabra[0]).join('').toUpperCase();
+  return `<span class="avatar ${clase} ${deporte}" aria-hidden="true">${esc(iniciales)}</span>`;
+}
+
+
+// ---------------------------------------------------------------------
+// Aviso flotante abajo de la pantalla ("Sesión guardada")
+// ---------------------------------------------------------------------
+let temporizadorAviso = null;
+function avisar(texto, esError = false) {
+  const aviso = document.getElementById('aviso-flotante');
+  aviso.textContent = texto;
+  aviso.className = 'aviso-flotante' + (esError ? ' error' : '');
+  aviso.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => { aviso.hidden = true; }, esError ? 5000 : 2600);
+}

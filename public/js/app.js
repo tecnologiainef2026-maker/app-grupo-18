@@ -1,11 +1,15 @@
 // =====================================================================
-// app.js — Lógica de la app
+// app.js — Arranque, login, ficha, navegación y panel lateral
 //
 // Flujo:
 //   1. Al abrir la página miramos si hay una sesión iniciada.
 //   2. Sin sesión          -> vista "acceso" (entrar / crear cuenta).
 //   3. Con sesión sin ficha -> vista "ficha" (elegir rol y rellenar datos).
-//   4. Con sesión y ficha   -> vista "inicio".
+//   4. Con sesión y ficha   -> se cargan los datos y se enseñan las
+//      pestañas (Panel, Sesiones...), que pinta vistas.js.
+//
+// La pestaña abierta se guarda en la dirección (#panel, #sesiones...), así
+// funcionan los botones "atrás" y "adelante" del navegador.
 // =====================================================================
 
 
@@ -13,13 +17,14 @@
 // Elementos de la página que vamos a usar
 // ---------------------------------------------------------------------
 const vistas = {
-  cargando: document.getElementById('vista-cargando'),
-  acceso:   document.getElementById('vista-acceso'),
-  ficha:    document.getElementById('vista-ficha'),
-  inicio:   document.getElementById('vista-inicio'),
-  deportista:  document.getElementById('vista-deportista'),   // entrenador.js
-  nuevaSesion: document.getElementById('vista-nueva-sesion'), // entrenador.js
-  sesion:      document.getElementById('vista-sesion'),       // sesion.js
+  cargando:    document.getElementById('vista-cargando'),
+  acceso:      document.getElementById('vista-acceso'),
+  ficha:       document.getElementById('vista-ficha'),
+  panel:       document.getElementById('vista-panel'),
+  sesiones:    document.getElementById('vista-sesiones'),
+  deportistas: document.getElementById('vista-deportistas'),
+  mificha:     document.getElementById('vista-mificha'),
+  tests:       document.getElementById('vista-tests'),
 };
 
 const botonSalir = document.getElementById('boton-salir');
@@ -46,8 +51,8 @@ function mostrarVista(nombre) {
   for (const [clave, elemento] of Object.entries(vistas)) {
     elemento.hidden = clave !== nombre;
   }
-  // El botón de cerrar sesión solo tiene sentido con la sesión iniciada.
-  botonSalir.hidden = nombre === 'acceso' || nombre === 'cargando';
+  // La cabecera con pestañas solo se ve dentro de la app.
+  document.getElementById('cabecera').hidden = ['cargando', 'acceso', 'ficha'].includes(nombre);
 }
 
 // El resto de utilidades (mostrarMensaje, traducirError...) está en utilidades.js.
@@ -70,7 +75,7 @@ async function buscarPerfil(idUsuario) {
 
   const deportista = await clienteSupabase
     .from('deportistas')
-    .select('dni_deportista, nombre, deporte')
+    .select('dni_deportista, nombre, deporte, id_entrenador')
     .eq('usuario_id', idUsuario)
     .maybeSingle();
   if (deportista.error) throw deportista.error;
@@ -93,8 +98,9 @@ async function cargarUsuario() {
   try {
     const perfil = await buscarPerfil(sesion.user.id);
     if (perfil) {
-      await pintarInicio(perfil);
-      mostrarVista('inicio');
+      D.perfil = perfil;
+      await cargarDatos();
+      entrarEnLaApp();
     } else {
       formularioFicha.reset();
       elegirRol(null);
@@ -259,40 +265,88 @@ formularioFicha.addEventListener('submit', async (evento) => {
 
 
 // ---------------------------------------------------------------------
-// Vista "inicio"
+// Dentro de la app: cabecera, pestañas y navegación
 // ---------------------------------------------------------------------
-async function pintarInicio(perfil) {
-  document.getElementById('saludo').textContent = `Hola, ${perfil.nombre}`;
-
-  const descripcion = document.getElementById('descripcion-rol');
-  const miEntrenador = document.getElementById('mi-entrenador');
-  miEntrenador.hidden = true;
-  document.getElementById('panel-entrenador').hidden = perfil.rol !== 'entrenador';
-  document.getElementById('panel-deportista').hidden = perfil.rol !== 'deportista';
-
-  if (perfil.rol === 'entrenador') {
-    descripcion.textContent = perfil.especialidad
-      ? `Entrenador · ${perfil.especialidad}`
-      : 'Entrenador';
-    await cargarMisDeportistas(perfil);   // está en entrenador.js
-    return;
-  }
-
-  descripcion.textContent = perfil.deporte
-    ? `Deportista · ${perfil.deporte}`
-    : 'Deportista';
-
-  // Buscamos cuál de la lista es su entrenador (es_mi_entrenador = true).
-  const { data } = await clienteSupabase.rpc('lista_entrenadores');
-  const suyo = (data || []).find((entrenador) => entrenador.es_mi_entrenador);
-  miEntrenador.textContent = suyo
-    ? `Tu entrenador: ${suyo.nombre}`
-    : 'Todavía no has elegido entrenador.';
-  miEntrenador.hidden = false;
-
-  await cargarMisSesiones(perfil);   // está en deportista.js
-  await testsDelDeportista.cargar(perfil.dni_deportista);   // tests.js
+function entrarEnLaApp() {
+  const rol = D.perfil.rol;
+  document.getElementById('rol').textContent = rol === 'entrenador' ? 'Entrenador' : 'Deportista';
+  document.getElementById('pestanas').innerHTML = PESTANAS[rol]
+    .map(([clave, nombre]) => `<a href="#${clave}" data-pestana="${clave}">${nombre}</a>`)
+    .join('');
+  irAPestanaDeLaDireccion();
 }
+
+// Lee la pestaña de la dirección (#sesiones) y la enseña.
+function irAPestanaDeLaDireccion() {
+  if (!D.perfil) return;
+  const validas = PESTANAS[D.perfil.rol].map(([clave]) => clave);
+  const pedida = window.location.hash.slice(1);
+  vistaActual = validas.includes(pedida) ? pedida : 'panel';
+  for (const enlace of document.querySelectorAll('#pestanas a')) {
+    if (enlace.dataset.pestana === vistaActual) enlace.setAttribute('aria-current', 'page');
+    else enlace.removeAttribute('aria-current');
+  }
+  cerrarHoja();
+  mostrarVista(vistaActual);
+  pintarVistaActual();
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', irAPestanaDeLaDireccion);
+
+
+// ---------------------------------------------------------------------
+// Panel lateral ("hoja"): fichas, sesiones y formularios
+// ---------------------------------------------------------------------
+const hoja = document.getElementById('hoja');
+
+function abrirHoja(idSeccion) {
+  // Solo las secciones de primer nivel del panel (no las de dentro).
+  for (const seccion of hoja.querySelectorAll('.hoja-panel > .contenido-hoja')) {
+    seccion.hidden = seccion.id !== idSeccion;
+  }
+  hoja.hidden = false;
+  document.body.style.overflow = 'hidden';   // que no se mueva la página de detrás
+  hoja.querySelector('.hoja-panel').scrollTop = 0;
+}
+
+function cerrarHoja() {
+  hoja.hidden = true;
+  document.body.style.overflow = '';
+}
+
+for (const elemento of document.querySelectorAll('[data-cerrar-hoja]')) {
+  elemento.addEventListener('click', cerrarHoja);
+}
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'Escape' && !hoja.hidden) cerrarHoja();
+});
+
+
+// ---------------------------------------------------------------------
+// Modo claro / oscuro
+// Por defecto se sigue el del sistema. El botón lo cambia y lo recuerda en
+// este navegador (localStorage).
+// ---------------------------------------------------------------------
+function aplicarTema(tema) {
+  if (tema) document.documentElement.dataset.tema = tema;
+  else delete document.documentElement.dataset.tema;
+}
+
+function leerTemaGuardado() {
+  try { return localStorage.getItem('nexo-tema'); } catch { return null; }
+}
+
+aplicarTema(leerTemaGuardado());
+
+document.getElementById('boton-tema').addEventListener('click', () => {
+  const oscuroAhora = document.documentElement.dataset.tema
+    ? document.documentElement.dataset.tema === 'oscuro'
+    : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const nuevo = oscuroAhora ? 'claro' : 'oscuro';
+  aplicarTema(nuevo);
+  try { localStorage.setItem('nexo-tema', nuevo); } catch { /* sin almacenamiento: no pasa nada */ }
+});
 
 
 // ---------------------------------------------------------------------
@@ -300,15 +354,12 @@ async function pintarInicio(perfil) {
 // ---------------------------------------------------------------------
 botonSalir.addEventListener('click', async () => {
   await clienteSupabase.auth.signOut();
+  D.perfil = null;
+  cerrarHoja();
   cambiarPestana(false);
+  history.replaceState(null, '', window.location.pathname);   // quita el #pestaña
   mostrarVista('acceso');
 });
-
-
-// Botones "← Volver" (tienen data-volver con la vista a la que vuelven).
-for (const boton of document.querySelectorAll('[data-volver]')) {
-  boton.addEventListener('click', () => mostrarVista(boton.dataset.volver));
-}
 
 
 // ¡Arrancamos!

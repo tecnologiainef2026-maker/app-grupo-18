@@ -20,27 +20,41 @@ registro**:
 
 ## Tecnología
 
+- **Diseño final: el artefacto NEXØ.** La app tiene que acabar pareciéndose
+  al prototipo NEXØ (artefacto de claude.ai), pero sobre Supabase y
+  respetando las decisiones de este fichero (ver "Diferencias con NEXØ").
+  Plan por fases: **1** aspecto y organización (hecha) · **2** FC umbral,
+  carga hrTSS, % de esfuerzo y calculadora (requiere migración) · **3** tareas
+  compuestas y archivo del reloj (GPX/TCX) con análisis.
 - **Frontend:** página estática con HTML, CSS y JavaScript "a mano", **sin
   paso de compilación** (nada de npm build, React, Vite…). Los ficheros que se
   publican están en `public/`:
-  - `public/index.html`: la única página; tiene varias "vistas" (acceso,
-    ficha, inicio, deportista, nueva sesión, detalle de sesión) que se
-    enseñan u ocultan desde JavaScript.
-  - `public/css/estilos.css`: estilos (colores en variables al principio).
+  - `public/index.html`: la única página. Tiene la cabecera NEXØ con
+    pestañas, las vistas (acceso, ficha y una por pestaña) y el **panel
+    lateral** ("hoja") donde se abren fichas, sesiones y formularios.
+  - `public/css/estilos.css`: identidad NEXØ (Michroma + JetBrains Mono,
+    violeta / verde neón). Colores en variables; modo oscuro automático o con
+    el botón "◐ Tema" (se guarda en `localStorage`).
   - `public/js/config.js`: URL de Supabase y clave **publishable** (pública).
   - `public/js/utilidades.js`: funciones comunes (mensajes, errores en
-    español, formatos de fecha y ritmo).
-  - `public/js/entrenador.js`: "Mis deportistas", sesiones de un deportista
-    y formulario "Nueva sesión" (tareas y circuitos).
-  - `public/js/deportista.js`: "Mis sesiones" del deportista.
-  - `public/js/tests.js`: tests de rendimiento (apuntar, ver historial y
-    borrar). El mismo bloque aparece en el inicio del deportista y en la
-    vista del deportista que abre el entrenador. Los tiempos (2000 m,
-    sprint) se escriben como 7:05 y se guardan en segundos.
+    español, fechas, ritmos, deportes, `esc()` para meter texto en HTML).
+  - `public/js/datos.js`: carga todo de Supabase en el objeto `D` y calcula
+    estados ("Planificada", "Sin registrar", "Hecho 92 %", "Para revisar").
+    También define los 5 tests (`TIPOS_TEST`).
+  - `public/js/vistas.js`: pinta las pestañas. Entrenador: Panel · Sesiones ·
+    Deportistas · Tests. Deportista: Panel · Mis sesiones · Mi ficha · Mis
+    tests. También la ficha del deportista (panel lateral) y "Editar mi ficha".
+  - `public/js/tests.js`: bloque de tests (apuntar, historial, mini gráfica,
+    borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
+    en segundos.
+  - `public/js/nueva-sesion.js`: formulario "Nueva sesión" (tareas y circuitos).
   - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
-    realizado y el entrenador lo ve en solo lectura.
-  - `public/js/app.js`: arranque, login, registro y ficha. Se carga el
+    realizado y el entrenador lo ve en solo lectura y puede eliminarla.
+  - `public/js/app.js`: arranque, login, registro, ficha, pestañas (van en la
+    dirección: `#panel`, `#sesiones`…), panel lateral y tema. Se carga el
     último porque es el que pone la app en marcha.
+  - **Regla de seguridad del frontend:** todo dato de la base de datos que
+    se meta en un `innerHTML` tiene que pasar por `esc()`.
 - **Base de datos y login:** Supabase (PostgreSQL + Supabase Auth). Se usa
   **supabase-js cargado desde un CDN** con una etiqueta `<script>`, sin
   instalar nada.
@@ -90,6 +104,20 @@ Ideas clave:
 - Seguridad: RLS activado en todas las tablas (`002_seguridad.sql`). Un
   entrenador solo ve a sus deportistas; un deportista solo ve lo suyo; sin
   iniciar sesión no se ve nada.
+
+## Diferencias con NEXØ (decididas por el grupo)
+
+El prototipo NEXØ hace algunas cosas de otra manera. Se mantiene lo decidido:
+
+- **No hay pestaña "Entrenadores"**: el DNI y el correo de los entrenadores
+  son privados; solo se publica nombre y especialidad.
+- **Solo el entrenador prescribe sesiones** (en NEXØ el deportista también
+  podía crearlas).
+- **Cada uno se registra él mismo** y el deportista elige entrenador (en
+  NEXØ el entrenador daba de alta a los deportistas con un código).
+- **Deporte**: se guarda como `ciclismo`, `piraguismo` o `carrera` en la
+  columna `deporte` (texto). Fichas antiguas con otro texto se muestran tal
+  cual, con color neutro.
 
 ## Reglas para Claude
 

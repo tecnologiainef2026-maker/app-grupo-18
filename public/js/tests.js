@@ -2,25 +2,15 @@
 // tests.js — Tests de rendimiento (FTP, VO2 máx, contrarrelojes, sprint)
 //
 // El mismo bloque de tests aparece en dos sitios:
-//   * en el inicio del deportista ("Mis tests"),
-//   * en la vista de un deportista que abre su entrenador.
-// Las políticas RLS dejan a los dos ver, apuntar y borrar tests.
+//   * en la pestaña "Tests" (el entrenador elige de qué deportista),
+//   * en la ficha de un deportista que abre su entrenador.
+// Las políticas RLS dejan a los dos (deportista y entrenador) ver,
+// apuntar y borrar tests.
 //
 // Cada test tiene su propia tabla (test_ftp, test_vo2max...) con las
 // mismas columnas: id_test, dni_deportista, fecha y resultado.
+// La lista de los cinco tests (TIPOS_TEST) está en datos.js.
 // =====================================================================
-
-
-// Los cinco tests. "tiempo" = el resultado son segundos y se escribe como
-// 7:05 (minutos:segundos). "mejorSiMayor" sirve para saber si un cambio es
-// una mejora (más vatios es mejor; menos segundos es mejor).
-const TIPOS_TEST = [
-  { tabla: 'test_ftp',                nombre: 'FTP',                 unidad: 'W',         tiempo: false, mejorSiMayor: true,  ejemplo: '250' },
-  { tabla: 'test_vo2max',             nombre: 'VO2 máx',             unidad: 'ml/kg/min', tiempo: false, mejorSiMayor: true,  ejemplo: '55' },
-  { tabla: 'test_contrarreloj_30min', nombre: 'Contrarreloj 30 min', unidad: 'm',         tiempo: false, mejorSiMayor: true,  ejemplo: '8000' },
-  { tabla: 'test_contrarreloj_2000m', nombre: 'Contrarreloj 2000 m', unidad: 'min:s',     tiempo: true,  mejorSiMayor: false, ejemplo: '7:05' },
-  { tabla: 'test_sprint_200m',        nombre: 'Sprint 200 m',        unidad: 's',         tiempo: true,  mejorSiMayor: false, ejemplo: '28,5' },
-];
 
 
 // ---------------------------------------------------------------------
@@ -41,16 +31,16 @@ function leerTiempo(texto) {
 
 // 425 -> "7:05" · 28.5 -> "28,5 s"
 function formatearTiempo(segundosTotales) {
-  if (segundosTotales < 60) return `${String(segundosTotales).replace('.', ',')} s`;
+  if (segundosTotales < 60) return `${formatearNumero(segundosTotales)} s`;
   const minutos = Math.floor(segundosTotales / 60);
   const segundos = Math.round((segundosTotales - minutos * 60) * 10) / 10;
-  const texto = String(segundos).replace('.', ',');
+  const texto = formatearNumero(segundos);
   return `${minutos}:${segundos < 10 ? '0' + texto : texto}`;
 }
 
 function formatearResultado(tipo, valor) {
   if (tipo.tiempo) return formatearTiempo(Number(valor));
-  return `${String(valor).replace('.', ',')} ${tipo.unidad}`;
+  return `${formatearNumero(valor)} ${tipo.unidad}`;
 }
 
 // Cambio respecto al test anterior: "+10 W" (mejora) o "+3,2 s" (empeora).
@@ -61,16 +51,36 @@ function describirCambio(tipo, actual, anterior) {
   const signo = cambio > 0 ? '+' : '−';
   const unidad = tipo.tiempo ? 's' : tipo.unidad;
   return {
-    texto: `${signo}${String(Math.abs(cambio)).replace('.', ',')} ${unidad} respecto al anterior`,
+    texto: `${signo}${formatearNumero(Math.abs(cambio))} ${unidad} respecto al anterior`,
     clase: mejora ? 'cambio mejora' : 'cambio empeora',
   };
+}
+
+// Mini gráfica de evolución (una línea con un punto en el último valor).
+// "valores" va del más antiguo al más reciente.
+function miniGrafica(valores) {
+  if (valores.length < 2) return '';
+  const ancho = 180, alto = 34;
+  const minimo = Math.min(...valores), maximo = Math.max(...valores);
+  const rango = maximo - minimo || 1;
+  const puntos = valores.map((v, i) => [
+    (i / (valores.length - 1)) * (ancho - 6) + 3,
+    alto - 4 - ((v - minimo) / rango) * (alto - 8),
+  ]);
+  const ultimo = puntos[puntos.length - 1];
+  return `<svg class="mini-grafica" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${puntos.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')}"/>
+    <circle cx="${ultimo[0].toFixed(1)}" cy="${ultimo[1].toFixed(1)}" r="2.8"/></svg>`;
 }
 
 
 // ---------------------------------------------------------------------
 // El bloque de tests (se "monta" en cada sitio donde aparece)
+//   contenedor: el elemento donde se pinta.
+//   alCambiar:  función que se llama después de apuntar o borrar un test
+//               (para que el resto de pantallas se actualicen).
 // ---------------------------------------------------------------------
-function montarTests(contenedor) {
+function montarTests(contenedor, alCambiar) {
   const bloque = document.getElementById('plantilla-tests').content.firstElementChild.cloneNode(true);
   contenedor.append(bloque);
 
@@ -98,7 +108,7 @@ function montarTests(contenedor) {
   async function cargar(dni) {
     dniActual = dni;
     ocultarMensaje(mensaje);
-    formulario.elements.fecha.value = new Date().toISOString().slice(0, 10);
+    formulario.elements.fecha.value = hoyISO();
 
     // Una consulta por tabla, todas a la vez (Promise.all).
     const respuestas = await Promise.all(TIPOS_TEST.map((tipo) =>
@@ -120,9 +130,10 @@ function montarTests(contenedor) {
 
   function crearTarjetaTest(tipo, resultados) {
     const tarjeta = crearElemento('div', undefined, 'tarjeta-test');
-    tarjeta.append(crearElemento('h3', tipo.nombre));
+    tarjeta.append(crearElemento('span', tipo.nombre, 'antetitulo'));
 
     if (resultados.length === 0) {
+      tarjeta.append(crearElemento('p', '—', 'valor-test atenuado'));
       tarjeta.append(crearElemento('p', 'Sin resultados', 'detalle'));
       return tarjeta;
     }
@@ -135,6 +146,9 @@ function montarTests(contenedor) {
       const cambio = describirCambio(tipo, ultimo.resultado, anterior.resultado);
       tarjeta.append(crearElemento('p', cambio.texto, cambio.clase));
     }
+    // La mini gráfica va del más antiguo al más reciente (al revés que la lista).
+    tarjeta.insertAdjacentHTML('beforeend',
+      miniGrafica(resultados.map((r) => Number(r.resultado)).reverse()));
 
     // Historial completo, con botón para borrar cada resultado.
     const historial = crearElemento('ul', undefined, 'historial-test');
@@ -162,6 +176,7 @@ function montarTests(contenedor) {
       return;
     }
     await cargar(dniActual);
+    if (alCambiar) await alCambiar();
   }
 
   // Apuntar un resultado nuevo.
@@ -190,13 +205,10 @@ function montarTests(contenedor) {
       return;
     }
     campoResultado.value = '';
+    avisar(`${tipo.nombre} registrado`);
     await cargar(dniActual);
+    if (alCambiar) await alCambiar();
   });
 
   return { cargar };
 }
-
-
-// Los dos sitios donde aparecen los tests.
-const testsDelDeportista = montarTests(document.getElementById('tests-deportista'));
-const testsVistaEntrenador = montarTests(document.getElementById('tests-entrenador'));

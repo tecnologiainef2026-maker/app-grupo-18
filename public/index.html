@@ -3,63 +3,99 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>App Grupo 18</title>
+  <title>NEXØ</title>
+  <!-- Fuentes de la identidad NEXØ: Michroma (marca y títulos) y
+       JetBrains Mono (todo lo demás). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Michroma&display=swap">
   <link rel="stylesheet" href="/css/estilos.css">
 </head>
 <body>
-  <header class="cabecera">
-    <span class="marca">App Grupo 18</span>
-    <button id="boton-salir" class="boton-secundario" hidden>Cerrar sesión</button>
+  <!-- Logo NEXØ (se reutiliza en la cabecera y en la pantalla de acceso) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo-nexo" viewBox="0 0 120 120">
+      <circle class="anillo" cx="60" cy="60" r="32" stroke-width="12"></circle>
+      <line class="corte" x1="30" y1="90" x2="90" y2="30" stroke-width="10"></line>
+      <circle class="punto" cx="18" cy="102" r="9"></circle>
+      <circle class="punto" cx="102" cy="18" r="9"></circle>
+    </symbol>
+  </svg>
+
+  <!-- CABECERA: solo se ve con la sesión iniciada -->
+  <header class="cabecera" id="cabecera" hidden>
+    <div class="contenedor cabecera-interior">
+      <div class="marca">
+        <svg class="logo" width="30" height="30" aria-hidden="true"><use href="#logo-nexo"></use></svg>
+        <span class="nombre-marca">NEXØ</span>
+        <span class="lema">Piragüismo · Ciclismo · Fondo</span>
+      </div>
+      <div class="estado">
+        <span class="rol" id="rol"></span>
+        <button id="boton-tema" class="boton-secundario boton-pequeno" type="button" title="Cambiar entre modo claro y oscuro">◐ Tema</button>
+        <button id="boton-salir" class="boton-secundario boton-pequeno" type="button">Salir</button>
+      </div>
+      <!-- Las pestañas las rellena app.js según el rol -->
+      <nav class="pestanas-nav" id="pestanas" aria-label="Secciones"></nav>
+    </div>
   </header>
 
-  <main>
+  <main class="contenedor" id="principal">
     <!-- La app es una sola página con varias "vistas". JavaScript enseña
          una y esconde las demás con el atributo "hidden". -->
 
     <!-- VISTA: cargando -->
-    <section id="vista-cargando" class="tarjeta estrecha">
-      <p>Cargando…</p>
-    </section>
+    <section id="vista-cargando" class="cargando">Cargando NEXØ…</section>
 
     <!-- VISTA: acceso (iniciar sesión o crear cuenta) -->
-    <section id="vista-acceso" class="tarjeta estrecha" hidden>
-      <h1>Entrenamientos</h1>
-      <p class="subtitulo">Prescribe y registra entrenamientos.</p>
-
-      <div class="pestanas" role="tablist">
-        <button id="pestana-entrar" class="pestana activa" role="tab" aria-selected="true">Iniciar sesión</button>
-        <button id="pestana-registro" class="pestana" role="tab" aria-selected="false">Crear cuenta</button>
+    <section id="vista-acceso" class="bienvenida" hidden>
+      <div class="portada">
+        <svg class="logo" width="64" height="64" role="img" aria-label="NEXØ"><use href="#logo-nexo"></use></svg>
+        <div>
+          <h1 class="nombre-marca grande">NEXØ</h1>
+          <p class="atenuado">Entrenador y deportista, conectados.</p>
+        </div>
       </div>
 
-      <form id="formulario-entrar">
-        <label>Correo
-          <input type="email" name="correo" autocomplete="email" required>
-        </label>
-        <label>Contraseña
-          <input type="password" name="contrasena" autocomplete="current-password" required>
-        </label>
-        <button type="submit">Entrar</button>
-      </form>
+      <div class="tarjeta">
+        <div class="pestanas" role="tablist">
+          <button id="pestana-entrar" class="pestana activa" role="tab" aria-selected="true">Iniciar sesión</button>
+          <button id="pestana-registro" class="pestana" role="tab" aria-selected="false">Crear cuenta</button>
+        </div>
 
-      <form id="formulario-registro" hidden>
-        <label>Correo
-          <input type="email" name="correo" autocomplete="email" required>
-        </label>
-        <label>Contraseña <small>(mínimo 8 caracteres)</small>
-          <input type="password" name="contrasena" autocomplete="new-password" minlength="8" required>
-        </label>
-        <button type="submit">Crear cuenta</button>
-      </form>
+        <form id="formulario-entrar">
+          <label>Correo
+            <input type="email" name="correo" autocomplete="email" required>
+          </label>
+          <label>Contraseña
+            <input type="password" name="contrasena" autocomplete="current-password" required>
+          </label>
+          <button type="submit">Entrar</button>
+        </form>
 
-      <p id="mensaje-acceso" class="mensaje" role="alert" hidden></p>
+        <form id="formulario-registro" hidden>
+          <label>Correo
+            <input type="email" name="correo" autocomplete="email" required>
+          </label>
+          <label>Contraseña <small>(mínimo 8 caracteres)</small>
+            <input type="password" name="contrasena" autocomplete="new-password" minlength="8" required>
+          </label>
+          <button type="submit">Crear cuenta</button>
+        </form>
+
+        <p id="mensaje-acceso" class="mensaje" role="alert" hidden></p>
+      </div>
     </section>
 
     <!-- VISTA: ficha (se muestra si el usuario aún no ha rellenado sus datos) -->
-    <section id="vista-ficha" class="tarjeta estrecha" hidden>
-      <h1>Completa tu ficha</h1>
-      <p class="subtitulo">Solo hay que hacerlo una vez.</p>
+    <section id="vista-ficha" class="bienvenida" hidden>
+      <div>
+        <span class="antetitulo">Primer paso</span>
+        <h2>Completa tu ficha</h2>
+        <p class="atenuado">Solo hay que hacerlo una vez.</p>
+      </div>
 
-      <form id="formulario-ficha">
+      <form id="formulario-ficha" class="tarjeta">
         <fieldset class="opciones-rol">
           <legend>¿Qué eres?</legend>
           <label class="opcion"><input type="radio" name="rol" value="deportista" required> Deportista</label>
@@ -74,19 +110,26 @@
         </label>
 
         <!-- Campos solo para entrenadores -->
-        <div id="campos-entrenador" hidden>
+        <div id="campos-entrenador" class="grupo-campos" hidden>
           <label>Especialidad
-            <input type="text" name="especialidad" placeholder="Ej.: ciclismo, remo…">
+            <input type="text" name="especialidad" placeholder="Ej.: ciclismo, piragüismo…" list="lista-especialidades">
           </label>
+          <datalist id="lista-especialidades">
+            <option value="Ciclismo"><option value="Piragüismo"><option value="Carrera de fondo"><option value="Preparación física">
+          </datalist>
         </div>
 
         <!-- Campos solo para deportistas -->
-        <div id="campos-deportista" hidden>
+        <div id="campos-deportista" class="grupo-campos" hidden>
+          <label>Deporte
+            <select name="deporte">
+              <option value="ciclismo">Ciclismo</option>
+              <option value="piraguismo">Piragüismo</option>
+              <option value="carrera">Carrera de fondo</option>
+            </select>
+          </label>
           <label>Fecha de nacimiento
             <input type="date" name="fecha_nacimiento">
-          </label>
-          <label>Deporte
-            <input type="text" name="deporte" placeholder="Ej.: ciclismo, remo…">
           </label>
           <div class="fila">
             <label>FC máxima <small>(ppm)</small>
@@ -104,242 +147,296 @@
         </div>
 
         <button type="submit">Guardar ficha</button>
+        <p id="mensaje-ficha" class="mensaje" role="alert" hidden></p>
       </form>
-
-      <p id="mensaje-ficha" class="mensaje" role="alert" hidden></p>
     </section>
 
-    <!-- VISTA: inicio (usuario con sesión y ficha) -->
-    <section id="vista-inicio" class="tarjeta" hidden>
-      <h1 id="saludo">Hola</h1>
-      <p id="descripcion-rol" class="subtitulo"></p>
-      <p id="mi-entrenador" hidden></p>
-
-      <!-- Solo para deportistas: sus sesiones -->
-      <div id="panel-deportista" hidden>
-        <h2>Mis sesiones</h2>
-        <p id="sin-mis-sesiones" class="aviso" hidden>
-          Todavía no tienes sesiones. Cuando tu entrenador te prescriba una,
-          aparecerá aquí.
-        </p>
-        <ul id="lista-mis-sesiones" class="lista"></ul>
-
-        <h2>Mis tests</h2>
-        <div id="tests-deportista"></div>
+    <!-- VISTAS DE LA APP: su contenido lo pinta vistas.js -->
+    <section id="vista-panel" hidden></section>
+    <section id="vista-sesiones" hidden></section>
+    <section id="vista-deportistas" hidden></section>
+    <section id="vista-mificha" hidden></section>
+    <section id="vista-tests" hidden>
+      <div class="cabeza-vista">
+        <div>
+          <h2 id="titulo-tests">Tests</h2>
+          <p>FTP, VO₂ máx, contrarreloj de 30 min, contrarreloj de 2000 m y sprint de 200 m.</p>
+        </div>
       </div>
-
-      <!-- Solo para entrenadores: la lista de sus deportistas -->
-      <div id="panel-entrenador" hidden>
-        <h2>Mis deportistas</h2>
-        <p id="sin-deportistas" class="aviso" hidden>
-          Todavía no tienes deportistas. Cuando un deportista te elija como
-          entrenador al darse de alta, aparecerá aquí.
-        </p>
-        <ul id="lista-deportistas" class="lista"></ul>
+      <div id="elegir-deportista-tests" class="barra-filtros" hidden>
+        <label>Deportista <select id="selector-deportista-tests"></select></label>
       </div>
+      <p id="tests-sin-deportistas" class="vacio" hidden>
+        <strong>Sin deportistas</strong>
+        Cuando un deportista te elija como entrenador, podrás ver y apuntar sus tests aquí.
+      </p>
+      <div id="tests-vista"></div>
     </section>
-
-    <!-- VISTA (entrenador): un deportista y sus sesiones -->
-    <section id="vista-deportista" class="tarjeta" hidden>
-      <button class="enlace-volver" data-volver="inicio">← Mis deportistas</button>
-      <h1 id="deportista-nombre"></h1>
-      <p id="deportista-datos" class="subtitulo"></p>
-
-      <div class="encabezado-seccion">
-        <h2>Sesiones</h2>
-        <button id="boton-nueva-sesion">+ Nueva sesión</button>
-      </div>
-      <p id="sin-sesiones" class="aviso" hidden>Todavía no le has prescrito ninguna sesión.</p>
-      <ul id="lista-sesiones" class="lista"></ul>
-      <p id="mensaje-deportista" class="mensaje" role="alert" hidden></p>
-
-      <h2>Tests</h2>
-      <div id="tests-entrenador"></div>
-    </section>
-
-    <!-- VISTA (entrenador): prescribir una sesión nueva -->
-    <section id="vista-nueva-sesion" class="tarjeta" hidden>
-      <button class="enlace-volver" data-volver="deportista">← Volver</button>
-      <h1>Nueva sesión</h1>
-      <p id="nueva-sesion-para" class="subtitulo"></p>
-
-      <form id="formulario-sesion">
-        <div class="fila">
-          <label>Fecha
-            <input type="date" name="fecha" required>
-          </label>
-          <label>Hora
-            <input type="time" name="hora">
-          </label>
-        </div>
-        <div class="fila">
-          <label>Duración <small>(min)</small>
-            <input type="number" name="duracion_min" min="1">
-          </label>
-          <label>RPE previsto <small>(0-10)</small>
-            <input type="number" name="rpe_previsto" min="0" max="10">
-          </label>
-        </div>
-        <label>Objetivo de la sesión
-          <input type="text" name="objetivo" placeholder="Ej.: rodaje aeróbico, series de umbral…">
-        </label>
-
-        <h2>Tareas</h2>
-        <p class="ayuda">
-          Añade las tareas en el orden en que se harán. Un <strong>circuito</strong>
-          es un grupo de tareas que se repite varias series seguidas.
-        </p>
-        <div id="bloques"></div>
-        <div class="botones-anadir">
-          <button type="button" id="boton-anadir-tarea" class="boton-secundario">+ Tarea</button>
-          <button type="button" id="boton-anadir-circuito" class="boton-secundario">+ Circuito</button>
-        </div>
-
-        <button type="submit">Guardar sesión</button>
-      </form>
-      <p id="mensaje-sesion" class="mensaje" role="alert" hidden></p>
-    </section>
-
-    <!-- VISTA: detalle de una sesión (la usan el deportista y el entrenador) -->
-    <section id="vista-sesion" class="tarjeta" hidden>
-      <button id="volver-sesion" class="enlace-volver" data-volver="inicio">← Volver</button>
-      <h1 id="sesion-titulo"></h1>
-      <p id="sesion-prescrita" class="subtitulo"></p>
-
-      <form id="formulario-realizado">
-        <div class="encabezado-seccion">
-          <h2>Tareas</h2>
-          <button type="button" id="boton-todas-completadas" class="boton-secundario boton-pequeno">
-            Marcar todas como completadas
-          </button>
-        </div>
-        <p id="ayuda-registro" class="ayuda">
-          Debajo de cada tarea, apunta cómo te ha ido. Rellena solo lo que sepas.
-        </p>
-        <div id="detalle-tareas"></div>
-
-        <h2>Resumen de la sesión</h2>
-        <p id="sin-registro" class="aviso" hidden>El deportista aún no ha registrado esta sesión.</p>
-        <fieldset id="campos-resumen" class="rejilla">
-          <label>Duración real <small>(min)</small> <input type="number" name="duracion_real_min" min="0"></label>
-          <label>RPE <small>(0-10)</small> <input type="number" name="rpe_real" min="0" max="10"></label>
-          <label>FC media <small>(ppm)</small> <input type="number" name="fc_media" min="1" max="250"></label>
-          <label>Ritmo medio <small>(min/km)</small> <input type="text" name="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
-          <label>Potencia media <small>(W)</small> <input type="number" name="potencia_media_w" min="0" step="any"></label>
-          <label>Distancia <small>(km)</small> <input type="number" name="distancia_km" min="0" step="any"></label>
-        </fieldset>
-
-        <button type="submit" id="boton-guardar-realizado">Guardar lo realizado</button>
-      </form>
-      <p id="mensaje-realizado" class="mensaje" role="alert" hidden></p>
-    </section>
-
-    <!-- PLANTILLAS: trozos de HTML que JavaScript copia cada vez que se
-         añade una tarea o un circuito. <template> no se ve en la página. -->
-    <template id="plantilla-tarea">
-      <fieldset class="bloque tarea">
-        <div class="bloque-cabecera">
-          <legend class="titulo-tarea">Tarea</legend>
-          <button type="button" class="boton-quitar" title="Quitar tarea">✕</button>
-        </div>
-        <div class="rejilla">
-          <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
-          <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
-          <label>Descanso <small>(s)</small> <input type="number" data-campo="descanso_s" min="0"></label>
-          <label>Zona
-            <select data-campo="zona_entrenamiento">
-              <option value="">—</option>
-              <option>1</option><option>2</option><option>3</option><option>4</option>
-              <option>5</option><option>6</option><option>7</option>
-            </select>
-          </label>
-        </div>
-        <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
-        <div class="rejilla">
-          <label>Distancia
-            <span class="con-unidad">
-              <input type="number" data-campo="distancia" min="0.01" step="any">
-              <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
-            </span>
-          </label>
-          <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
-          <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
-          <label>Ritmo
-            <span class="con-unidad">
-              <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
-              <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
-            </span>
-          </label>
-          <label>Frecuencia
-            <span class="con-unidad">
-              <input type="number" data-campo="frecuencia" min="1" step="any">
-              <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
-            </span>
-          </label>
-        </div>
-      </fieldset>
-    </template>
-
-    <!-- Bloque de tests de rendimiento (tests.js lo copia en dos sitios) -->
-    <template id="plantilla-tests">
-      <div class="bloque-tests">
-        <form class="formulario-test">
-          <div class="rejilla">
-            <label>Test <select name="tipo"></select></label>
-            <label>Fecha <input type="date" name="fecha" required></label>
-            <label>Resultado <small class="unidad-resultado"></small>
-              <input type="text" name="resultado" inputmode="decimal" required>
-            </label>
-          </div>
-          <button type="submit" class="boton-secundario">Apuntar resultado</button>
-        </form>
-        <p class="mensaje" role="alert" hidden></p>
-        <div class="rejilla-tests"></div>
-      </div>
-    </template>
-
-    <!-- Lo que el deportista apunta de cada tarea (vista de detalle) -->
-    <template id="plantilla-registro-tarea">
-      <div class="registro-tarea rejilla">
-        <label>Estado
-          <select data-campo="estado">
-            <option value="pendiente">Pendiente</option>
-            <option value="completada">Completada</option>
-            <option value="parcial">Parcial</option>
-            <option value="no_realizada">No realizada</option>
-          </select>
-        </label>
-        <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_real_min" min="0" step="any"></label>
-        <label>FC media <small>(ppm)</small> <input type="number" data-campo="fc_media" min="1" max="250"></label>
-        <label>Ritmo <small>(min/km)</small> <input type="text" data-campo="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
-        <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_media_w" min="0" step="any"></label>
-        <label>Distancia <small>(km)</small> <input type="number" data-campo="distancia_km" min="0" step="any"></label>
-      </div>
-    </template>
-
-    <template id="plantilla-circuito">
-      <fieldset class="bloque circuito">
-        <div class="bloque-cabecera">
-          <legend class="titulo-circuito">Circuito</legend>
-          <label class="series-circuito">Series <input type="number" data-campo="series" min="1" value="3" required></label>
-          <button type="button" class="boton-quitar" title="Quitar circuito">✕</button>
-        </div>
-        <div class="tareas-circuito"></div>
-        <button type="button" class="boton-secundario boton-anadir-tarea-circuito">+ Tarea en el circuito</button>
-      </fieldset>
-    </template>
   </main>
 
+  <!-- PANEL LATERAL ("hoja"): aquí se abren las fichas y las sesiones -->
+  <div class="hoja" id="hoja" hidden>
+    <div class="hoja-fondo" data-cerrar-hoja></div>
+    <div class="hoja-panel" role="dialog" aria-modal="true">
+      <button class="boton-secundario boton-pequeno hoja-cerrar" type="button" data-cerrar-hoja>Cerrar ✕</button>
+
+      <!-- HOJA (entrenador): ficha de un deportista -->
+      <section id="hoja-deportista" class="contenido-hoja" hidden>
+        <div id="ficha-deportista"></div>
+        <div class="seccion-hoja">
+          <h3>Tests</h3>
+          <div id="tests-ficha"></div>
+        </div>
+      </section>
+
+      <!-- HOJA (deportista): editar mi ficha -->
+      <section id="hoja-editar-ficha" class="contenido-hoja" hidden>
+        <div>
+          <span class="antetitulo">Deportista</span>
+          <h2>Editar mi ficha</h2>
+        </div>
+        <form id="formulario-editar-ficha">
+          <label>DNI <small>(no se puede cambiar)</small>
+            <input type="text" name="dni" readonly>
+          </label>
+          <label>Nombre y apellidos
+            <input type="text" name="nombre" required>
+          </label>
+          <div class="fila">
+            <label>Deporte
+              <select name="deporte" required>
+                <option value="">Elige…</option>
+                <option value="ciclismo">Ciclismo</option>
+                <option value="piraguismo">Piragüismo</option>
+                <option value="carrera">Carrera de fondo</option>
+              </select>
+            </label>
+            <label>Fecha de nacimiento
+              <input type="date" name="fecha_nacimiento">
+            </label>
+          </div>
+          <div class="fila">
+            <label>FC máxima <small>(ppm)</small>
+              <input type="number" name="fc_maxima" min="1" max="250">
+            </label>
+            <label>FC en reposo <small>(ppm)</small>
+              <input type="number" name="fc_reposo" min="1" max="250">
+            </label>
+          </div>
+          <label>Entrenador
+            <select name="id_entrenador">
+              <option value="">Sin entrenador</option>
+            </select>
+          </label>
+          <div class="acciones-formulario">
+            <button type="submit">Guardar cambios</button>
+          </div>
+          <p id="mensaje-editar-ficha" class="mensaje" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- HOJA (entrenador): prescribir una sesión nueva -->
+      <section id="vista-nueva-sesion" class="contenido-hoja" hidden>
+        <button id="volver-nueva-sesion" class="enlace-volver" type="button" hidden>← Volver a la ficha</button>
+        <div>
+          <span class="antetitulo">Sesión</span>
+          <h2>Nueva sesión</h2>
+        </div>
+
+        <form id="formulario-sesion">
+          <label>Deportista
+            <select name="dni_deportista" required></select>
+          </label>
+          <div class="fila">
+            <label>Fecha
+              <input type="date" name="fecha" required>
+            </label>
+            <label>Hora
+              <input type="time" name="hora">
+            </label>
+          </div>
+          <div class="fila">
+            <label>Duración <small>(min)</small>
+              <input type="number" name="duracion_min" min="1">
+            </label>
+            <label>RPE previsto <small>(0-10)</small>
+              <input type="number" name="rpe_previsto" min="0" max="10">
+            </label>
+          </div>
+          <label>Objetivo de la sesión
+            <input type="text" name="objetivo" placeholder="Ej.: rodaje aeróbico, series de umbral…">
+          </label>
+
+          <h3>Tareas</h3>
+          <p class="ayuda">
+            Añade las tareas en el orden en que se harán. Un <strong>circuito</strong>
+            es un grupo de tareas que se repite varias series seguidas.
+          </p>
+          <div id="bloques"></div>
+          <div class="botones-anadir">
+            <button type="button" id="boton-anadir-tarea" class="boton-secundario">+ Tarea</button>
+            <button type="button" id="boton-anadir-circuito" class="boton-secundario">+ Circuito</button>
+          </div>
+
+          <div class="acciones-formulario">
+            <button type="submit">Guardar sesión</button>
+          </div>
+        </form>
+        <p id="mensaje-sesion" class="mensaje" role="alert" hidden></p>
+      </section>
+
+      <!-- HOJA: detalle de una sesión (la usan el deportista y el entrenador) -->
+      <section id="vista-sesion" class="contenido-hoja" hidden>
+        <button id="volver-sesion" class="enlace-volver" type="button" hidden>← Volver a la ficha</button>
+        <div>
+          <span class="antetitulo" id="sesion-antetitulo">Sesión</span>
+          <h2 id="sesion-titulo"></h2>
+          <p id="sesion-prescrita" class="atenuado"></p>
+          <div id="sesion-etiquetas" class="fila-acciones"></div>
+        </div>
+
+        <form id="formulario-realizado">
+          <div class="encabezado-seccion">
+            <h3>Tareas</h3>
+            <button type="button" id="boton-todas-completadas" class="boton-secundario boton-pequeno">
+              Marcar todas como completadas
+            </button>
+          </div>
+          <p id="ayuda-registro" class="ayuda">
+            Debajo de cada tarea, apunta cómo te ha ido. Rellena solo lo que sepas.
+          </p>
+          <div id="detalle-tareas"></div>
+
+          <h3>Resumen de la sesión</h3>
+          <p id="sin-registro" class="aviso" hidden>El deportista aún no ha registrado esta sesión.</p>
+          <fieldset id="campos-resumen" class="rejilla">
+            <label>Duración real <small>(min)</small> <input type="number" name="duracion_real_min" min="0"></label>
+            <label>RPE <small>(0-10)</small> <input type="number" name="rpe_real" min="0" max="10"></label>
+            <label>FC media <small>(ppm)</small> <input type="number" name="fc_media" min="1" max="250"></label>
+            <label>Ritmo medio <small>(min/km)</small> <input type="text" name="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
+            <label>Potencia media <small>(W)</small> <input type="number" name="potencia_media_w" min="0" step="any"></label>
+            <label>Distancia <small>(km)</small> <input type="number" name="distancia_km" min="0" step="any"></label>
+          </fieldset>
+
+          <div class="acciones-formulario">
+            <button type="button" id="boton-eliminar-sesion" class="boton-secundario boton-peligro" hidden>Eliminar sesión</button>
+            <button type="submit" id="boton-guardar-realizado">Guardar lo realizado</button>
+          </div>
+        </form>
+        <p id="mensaje-realizado" class="mensaje" role="alert" hidden></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Avisos breves ("Sesión guardada") -->
+  <div class="aviso-flotante" id="aviso-flotante" role="status" hidden></div>
+
+  <!-- PLANTILLAS: trozos de HTML que JavaScript copia cuando hace falta.
+       <template> no se ve en la página. -->
+  <template id="plantilla-tarea">
+    <fieldset class="bloque tarea">
+      <div class="bloque-cabecera">
+        <legend class="titulo-tarea">Tarea</legend>
+        <button type="button" class="boton-quitar" title="Quitar tarea">✕</button>
+      </div>
+      <div class="rejilla">
+        <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
+        <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
+        <label>Descanso <small>(s)</small> <input type="number" data-campo="descanso_s" min="0"></label>
+        <label>Zona
+          <select data-campo="zona_entrenamiento">
+            <option value="">—</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option>
+          </select>
+        </label>
+      </div>
+      <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
+      <div class="rejilla">
+        <label>Distancia
+          <span class="con-unidad">
+            <input type="number" data-campo="distancia" min="0.01" step="any">
+            <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
+          </span>
+        </label>
+        <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
+        <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
+        <label>Ritmo
+          <span class="con-unidad">
+            <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
+            <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
+          </span>
+        </label>
+        <label>Frecuencia
+          <span class="con-unidad">
+            <input type="number" data-campo="frecuencia" min="1" step="any">
+            <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+  </template>
+
+  <template id="plantilla-circuito">
+    <fieldset class="bloque circuito">
+      <div class="bloque-cabecera">
+        <legend class="titulo-circuito">Circuito</legend>
+        <label class="series-circuito">Series <input type="number" data-campo="series" min="1" value="3" required></label>
+        <button type="button" class="boton-quitar" title="Quitar circuito">✕</button>
+      </div>
+      <div class="tareas-circuito"></div>
+      <button type="button" class="boton-secundario boton-anadir-tarea-circuito">+ Tarea en el circuito</button>
+    </fieldset>
+  </template>
+
+  <!-- Lo que el deportista apunta de cada tarea (detalle de sesión) -->
+  <template id="plantilla-registro-tarea">
+    <div class="registro-tarea rejilla">
+      <label>Estado
+        <select data-campo="estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="completada">Completada</option>
+          <option value="parcial">Parcial</option>
+          <option value="no_realizada">No realizada</option>
+        </select>
+      </label>
+      <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_real_min" min="0" step="any"></label>
+      <label>FC media <small>(ppm)</small> <input type="number" data-campo="fc_media" min="1" max="250"></label>
+      <label>Ritmo <small>(min/km)</small> <input type="text" data-campo="ritmo_medio" placeholder="4:30" inputmode="decimal"></label>
+      <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_media_w" min="0" step="any"></label>
+      <label>Distancia <small>(km)</small> <input type="number" data-campo="distancia_km" min="0" step="any"></label>
+    </div>
+  </template>
+
+  <!-- Bloque de tests de rendimiento (tests.js lo copia donde haga falta) -->
+  <template id="plantilla-tests">
+    <div class="bloque-tests">
+      <form class="formulario-test tarjeta">
+        <div class="rejilla">
+          <label>Test <select name="tipo"></select></label>
+          <label>Fecha <input type="date" name="fecha" required></label>
+          <label>Resultado <small class="unidad-resultado"></small>
+            <input type="text" name="resultado" inputmode="decimal" required>
+          </label>
+        </div>
+        <div><button type="submit">Registrar test</button></div>
+      </form>
+      <p class="mensaje" role="alert" hidden></p>
+      <div class="rejilla-tests"></div>
+    </div>
+  </template>
+
   <!-- 1º la librería de Supabase (versión fija), 2º nuestra configuración,
-       3º las utilidades comunes, 4º las pantallas, 5º la lógica principal,
-       que arranca la app. El orden importa. -->
+       3º utilidades y datos, 4º las pantallas, 5º app.js, que arranca la
+       app. El orden importa. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="/js/config.js"></script>
   <script src="/js/utilidades.js"></script>
+  <script src="/js/datos.js"></script>
   <script src="/js/tests.js"></script>
-  <script src="/js/entrenador.js"></script>
-  <script src="/js/deportista.js"></script>
   <script src="/js/sesion.js"></script>
+  <script src="/js/nueva-sesion.js"></script>
+  <script src="/js/vistas.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

@@ -1,113 +1,269 @@
 /* =====================================================================
-   estilos.css — Estilos de la app
-   Los colores están en variables (--nombre) para cambiarlos en un sitio.
+   estilos.css — Identidad NEXØ
+   Negro #0A0B0F, blanco hielo #EEF2F5, verde neón #C8FF2E (modo oscuro)
+   y violeta #5B2EFF (modo claro). Michroma para la marca y los títulos;
+   JetBrains Mono para todo lo demás.
+
+   Todos los colores están en variables (--nombre). El modo oscuro solo
+   cambia el valor de esas variables:
+     * automáticamente, si el sistema del usuario está en modo oscuro;
+     * o a mano con el botón "◐ Tema" (app.js pone data-tema="oscuro" o
+       data-tema="claro" en <html>).
    ===================================================================== */
 
 :root {
-  --fondo: #f4f6f8;
-  --tarjeta: #ffffff;
-  --texto: #1d2329;
-  --texto-suave: #5c6770;
-  --borde: #d5dbe0;
-  --principal: #1f6feb;
-  --principal-hover: #1758c4;
-  --error-fondo: #fdecec;
-  --error-texto: #a1262a;
-  --exito-fondo: #e8f6ee;
-  --exito-texto: #1d6b3d;
+  --fondo: #F2F3F5;
+  --superficie: #FFFFFF;
+  --superficie-2: #F6F7F9;
+  --texto: #0A0B0F;
+  --texto-suave: #565D6B;
+  --borde: #DCDFE5;
+  --acento: #5B2EFF;
+  --acento-texto: #FFFFFF;
+  --acento-suave: #ECE6FF;
+  --ciclismo: #C4621A;
+  --piraguismo: #0B8A8F;
+  --carrera: #D1365A;
+  --ok: #1F8A4C;
+  --alerta: #A86B12;
+  --mal: #C23B32;
+  --velo: rgba(10, 11, 15, .45);
+  --fuente-titulos: "Michroma", "Eurostile", "Arial Black", system-ui, sans-serif;
+  --fuente: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radio: 10px;
+  color-scheme: light;
+}
+
+/* Colores del modo oscuro, en un solo sitio para no repetirlos */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --fondo: #0A0B0F; --superficie: #13151B; --superficie-2: #1A1D24;
+    --texto: #EEF2F5; --texto-suave: #8A93A0; --borde: #2A2F39;
+    --acento: #C8FF2E; --acento-texto: #0A0B0F; --acento-suave: #1F2610;
+    --ciclismo: #FF8A3D; --piraguismo: #2EE6FF; --carrera: #FF5C8A;
+    --ok: #4CC27E; --alerta: #E2AD4C; --mal: #F07267; --velo: rgba(0, 0, 0, .65);
+    color-scheme: dark;
+  }
+}
+:root[data-tema="oscuro"] {
+  --fondo: #0A0B0F; --superficie: #13151B; --superficie-2: #1A1D24;
+  --texto: #EEF2F5; --texto-suave: #8A93A0; --borde: #2A2F39;
+  --acento: #C8FF2E; --acento-texto: #0A0B0F; --acento-suave: #1F2610;
+  --ciclismo: #FF8A3D; --piraguismo: #2EE6FF; --carrera: #FF5C8A;
+  --ok: #4CC27E; --alerta: #E2AD4C; --mal: #F07267; --velo: rgba(0, 0, 0, .65);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--fondo);
   color: var(--texto);
-  line-height: 1.5;
+  font: 14px/1.55 var(--fuente);
 }
 
-[hidden] { display: none !important; }
-
-/* Cabecera ----------------------------------------------------------- */
-.cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--tarjeta);
-  border-bottom: 1px solid var(--borde);
-}
-.marca { font-weight: 700; }
-
-/* Contenido ---------------------------------------------------------- */
-main {
-  max-width: 640px;
-  margin: 32px auto;
-  padding: 0 16px;
-}
-
-.tarjeta {
-  background: var(--tarjeta);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 24px;
-}
-
-/* Las tarjetas de acceso y ficha son más estrechas que las del entrenador */
-.estrecha { max-width: 440px; margin: 0 auto; }
-
-h1 { margin: 0 0 4px; font-size: 1.5rem; }
-h2 { margin: 24px 0 12px; font-size: 1.15rem; }
-.ayuda { margin: 0 0 8px; color: var(--texto-suave); font-size: 0.9rem; }
-.subtitulo { margin: 0 0 20px; color: var(--texto-suave); }
-.aviso { color: var(--texto-suave); font-style: italic; }
-
-/* Pestañas ----------------------------------------------------------- */
-.pestanas {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--borde);
-}
-.pestana {
-  flex: 1;
-  background: none;
-  color: var(--texto-suave);
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 8px;
+h1, h2, h3 {
+  font-family: var(--fuente-titulos);
+  font-weight: 400;
+  letter-spacing: .03em;
+  text-transform: uppercase;
   margin: 0;
 }
-.pestana:hover { background: none; color: var(--texto); }
-.pestana.activa { color: var(--principal); border-bottom-color: var(--principal); }
+h2 { font-size: 22px; line-height: 1.2; }
+h3 { font-size: 14px; line-height: 1.3; letter-spacing: .06em; }
+p { margin: 0; }
+a { color: var(--acento); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
-/* Formularios -------------------------------------------------------- */
-form { display: flex; flex-direction: column; gap: 14px; }
-
-label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.95rem; }
-label small { font-weight: 400; color: var(--texto-suave); }
-
-input, select {
-  font: inherit;
-  padding: 10px 12px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--texto);
-  width: 100%;
+.contenedor { max-width: 1120px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+.atenuado, .detalle { color: var(--texto-suave); }
+.detalle { font-size: 13px; }
+.antetitulo {
+  font: 500 12px/1.3 var(--fuente);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
 }
-input:focus, select:focus { outline: 2px solid var(--principal); outline-offset: 1px; }
+.ayuda { color: var(--texto-suave); font-size: 13px; }
+.aviso { color: var(--texto-suave); font-style: italic; }
 
+/* Logo ------------------------------------------------------------------ */
+.logo { flex: none; display: block; }
+/* El logo se dibuja una vez (<symbol id="logo-nexo">) y se reutiliza con
+   <use>. Por eso los estilos van sobre las piezas, sin ".logo" delante. */
+.anillo { fill: none; stroke: var(--texto); }
+.corte { stroke: var(--acento); stroke-linecap: round; }
+.punto { fill: var(--acento); }
+.nombre-marca { font: 400 21px/1 var(--fuente-titulos); letter-spacing: .06em; }
+.nombre-marca.grande { font-size: 34px; }
+
+/* Cabecera y pestañas ------------------------------------------------------ */
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+.cabecera-interior {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 12px;
+}
+.marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lema {
+  font: 600 11px var(--fuente);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+@media (max-width: 620px) { .lema { display: none; } }
+.estado { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rol {
+  font: 600 12px var(--fuente);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+.pestanas-nav { display: flex; gap: 2px; width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pestanas-nav a {
+  font: 400 12px var(--fuente-titulos);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  text-decoration: none;
+  padding: 9px 12px 8px;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.pestanas-nav a:hover { color: var(--texto); }
+@media (max-width: 420px) { .pestanas-nav a { padding: 9px 8px 8px; letter-spacing: .05em; } }
+.pestanas-nav a[aria-current="page"] { color: var(--texto); border-color: var(--acento); }
+
+main { padding-top: 24px; padding-bottom: 72px; }
+.cabeza-vista {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.cabeza-vista p { margin-top: 4px; color: var(--texto-suave); max-width: 62ch; }
+
+/* Tarjetas -------------------------------------------------------------- */
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 18px;
+}
+.tarjeta-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.rejilla-panel { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .rejilla-panel { grid-template-columns: minmax(0, 1fr); } }
+.columna { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.separado { margin-bottom: 18px; }
+
+/* Botones ----------------------------------------------------------------- */
+button {
+  font: 600 14px var(--fuente);
+  padding: 8px 14px;
+  border: 1px solid var(--acento);
+  border-radius: 7px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover { filter: brightness(1.07); }
+button:disabled { opacity: .5; cursor: wait; }
+.boton-secundario {
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borde);
+}
+.boton-secundario:hover { filter: none; border-color: var(--texto-suave); }
+.boton-pequeno { padding: 5px 10px; font-size: 13px; }
+.boton-peligro { color: var(--mal); }
+.boton-quitar {
+  background: none;
+  border-color: transparent;
+  color: var(--texto-suave);
+  padding: 2px 8px;
+  font-size: 1rem;
+}
+.boton-quitar:hover { color: var(--mal); border-color: var(--borde); filter: none; }
+.enlace-volver {
+  background: none;
+  border: none;
+  color: var(--acento);
+  padding: 0;
+  font-weight: 500;
+  justify-self: start;
+}
+.enlace-volver:hover { text-decoration: underline; filter: none; }
+.fila-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.acciones-formulario { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; padding-top: 4px; }
+
+/* Formularios -------------------------------------------------------------- */
+form { display: grid; gap: 14px; }
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font: 500 12px var(--fuente);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+label small { text-transform: none; letter-spacing: 0; }
+input, select, textarea {
+  font: 15px var(--fuente);
+  color: var(--texto);
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+input:focus, select:focus { border-color: var(--acento); outline: none; box-shadow: 0 0 0 3px var(--acento-suave); }
+input[readonly], input:disabled, select:disabled { color: var(--texto-suave); opacity: 1; }
+fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+legend { font: 500 12px var(--fuente); letter-spacing: .05em; text-transform: uppercase; color: var(--texto-suave); margin-bottom: 8px; padding: 0; }
+.grupo-campos { display: grid; gap: 14px; }
 .fila { display: flex; gap: 12px; }
 .fila > label { flex: 1; min-width: 0; }
+/* Campos uno al lado del otro: alineados por abajo aunque una etiqueta
+   lleve unidad, p. ej. "Duración (min)", y la otra no. */
+.fila > label, .rejilla > label { justify-content: flex-end; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.con-unidad { display: flex; gap: 4px; }
+.con-unidad input { flex: 1; min-width: 0; }
+.con-unidad select { width: auto; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 520px) {
+  .rejilla label:has(.con-unidad) { grid-column: 1 / -1; }
+}
 
-#campos-entrenador, #campos-deportista { display: flex; flex-direction: column; gap: 14px; }
-
-fieldset { border: none; padding: 0; margin: 0; }
-legend { font-weight: 600; margin-bottom: 8px; }
 .opciones-rol { display: flex; gap: 12px; flex-wrap: wrap; }
 .opciones-rol legend { width: 100%; }
 .opcion {
@@ -119,94 +275,254 @@ legend { font-weight: 600; margin-bottom: 8px; }
   border: 1px solid var(--borde);
   border-radius: 8px;
   cursor: pointer;
-  font-weight: 500;
+  font-size: 14px;
+  color: var(--texto);
 }
-.opcion input { width: auto; }
-.opcion:has(input:checked) { border-color: var(--principal); background: #eef4ff; }
+.opcion input { width: auto; accent-color: var(--acento); }
+.opcion:has(input:checked) { border-color: var(--acento); background: var(--acento-suave); }
 
-/* Botones ------------------------------------------------------------ */
-button {
-  font: inherit;
-  font-weight: 600;
+/* Mensajes ----------------------------------------------------------------- */
+.mensaje { padding: 10px 12px; border-radius: 8px; }
+.mensaje.error { background: color-mix(in srgb, var(--mal) 14%, transparent); color: var(--mal); }
+.mensaje.exito { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.aviso-flotante {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  z-index: 40;
+  background: var(--texto);
+  color: var(--fondo);
   padding: 10px 16px;
-  border: none;
   border-radius: 8px;
-  background: var(--principal);
-  color: #fff;
-  cursor: pointer;
+  max-width: calc(100% - 32px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
 }
-button:hover { background: var(--principal-hover); }
-button:disabled { opacity: 0.6; cursor: wait; }
-
-.boton-secundario {
-  background: none;
+.aviso-flotante.error { background: var(--mal); color: #fff; }
+.vacio {
+  border: 1.5px dashed var(--borde);
+  border-radius: var(--radio);
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.vacio strong {
+  display: block;
   color: var(--texto);
-  border: 1px solid var(--borde);
-  padding: 6px 12px;
+  font: 400 15px var(--fuente-titulos);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 6px;
 }
-.boton-secundario:hover { background: var(--fondo); }
-
-/* Mensajes ----------------------------------------------------------- */
-.mensaje { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; }
-.mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
-.mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }
-
-/* Listas (deportistas, sesiones) -------------------------------------- */
-.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.elemento-lista {
+.vacio button { margin-top: 12px; }
+.aviso-destacado {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  background: var(--tarjeta);
-  color: var(--texto);
-  text-align: left;
-  font-weight: 400;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--acento-suave);
+  border: 1px solid color-mix(in srgb, var(--acento) 35%, var(--borde));
+  border-radius: var(--radio);
+  padding: 12px 16px;
+  margin-bottom: 18px;
 }
-button.elemento-lista:hover { background: #eef4ff; border-color: var(--principal); }
-.detalle { color: var(--texto-suave); font-size: 0.9rem; }
+.cargando { padding: 60px 0; text-align: center; color: var(--texto-suave); }
 
-.fila-sesion { flex-direction: row; align-items: center; gap: 12px; }
-.texto-sesion {
+/* Acceso y ficha ---------------------------------------------------------- */
+.bienvenida { max-width: 480px; margin: 24px auto; display: grid; gap: 18px; }
+.portada { display: flex; align-items: center; gap: 16px; }
+.pestanas { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--borde); }
+.pestana {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   background: none;
-  color: var(--texto);
-  padding: 0;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--texto-suave);
+  padding: 8px;
+  font: 400 12px var(--fuente-titulos);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.pestana:hover { color: var(--texto); filter: none; }
+.pestana.activa { color: var(--texto); border-bottom-color: var(--acento); }
+.tarjeta > form { margin: 0; }
+.tarjeta > .mensaje { margin-top: 14px; }
+
+/* Etiquetas: deporte, estado, RPE ------------------------------------------ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--fuente);
+  padding: 2px 8px 2px 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deporte, var(--texto-suave)) 15%, transparent);
+  color: var(--deporte, var(--texto-suave));
+  white-space: nowrap;
+}
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--deporte, var(--texto-suave)); }
+.dep-ciclismo { --deporte: var(--ciclismo); }
+.dep-piraguismo { --deporte: var(--piraguismo); }
+.dep-carrera { --deporte: var(--carrera); }
+.etiqueta {
+  font: 500 12px var(--fuente);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+  white-space: nowrap;
+}
+.etiqueta.alerta { color: var(--alerta); border-color: color-mix(in srgb, var(--alerta) 45%, var(--borde)); }
+.etiqueta-color { font: 600 12px var(--fuente); padding: 2px 7px; border-radius: 5px; color: #fff; white-space: nowrap; }
+.color-ok { background: var(--ok); }
+.color-alerta { background: var(--alerta); }
+.color-mal { background: var(--mal); }
+
+/* Filas de sesiones -------------------------------------------------------- */
+.dia { margin-bottom: 18px; }
+.dia > .antetitulo { display: block; margin: 0 0 6px 2px; }
+.filas {
+  display: grid;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.fila-sesion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
-  font-weight: 400;
+  width: 100%;
+  white-space: normal;
 }
-.texto-sesion:hover { background: none; }
-.texto-sesion:hover strong { color: var(--principal); text-decoration: underline; }
-
-.etiqueta { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-.etiqueta.realizada { background: var(--exito-fondo); color: var(--exito-texto); }
-.etiqueta.pendiente { background: #fff4dc; color: #8a5a00; }
-
-.boton-pequeno { padding: 4px 10px; font-size: 0.85rem; }
-
-.encabezado-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
-.encabezado-seccion h2 { margin: 0; }
-
-.enlace-volver {
-  background: none;
-  color: var(--principal);
-  padding: 0;
-  margin-bottom: 12px;
-  font-weight: 500;
+.filas > .fila-sesion:first-child { border-top: 0; }
+.fila-sesion:hover { background: var(--superficie-2); filter: none; }
+.fila-sesion .barra { width: 4px; align-self: stretch; border-radius: 2px; background: var(--deporte, var(--texto-suave)); }
+.fila-sesion .principal { min-width: 0; }
+.fila-sesion .principal strong, .fila-sesion .principal span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.enlace-volver:hover { background: none; text-decoration: underline; }
+.fila-sesion .principal strong { font-weight: 600; }
+.fila-sesion .principal span { color: var(--texto-suave); font-size: 13px; }
+.fila-sesion .datos { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+@media (max-width: 560px) {
+  .fila-sesion { grid-template-columns: auto minmax(0, 1fr); }
+  .fila-sesion .datos { grid-column: 2; justify-content: flex-start; }
+}
 
-/* Constructor de sesiones --------------------------------------------- */
-#bloques, .tareas-circuito { display: flex; flex-direction: column; gap: 12px; }
+/* Barra de filtros --------------------------------------------------------- */
+.barra-filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+.barra-filtros label { min-width: 170px; }
+.barra-filtros .resumen { margin-left: auto; padding-bottom: 9px; }
 
+/* Primeros pasos --------------------------------------------------------- */
+.paso {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+.paso:first-of-type { border-top: 0; }
+.paso .numero {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 13px var(--fuente);
+  border: 1.5px solid var(--borde);
+  color: var(--texto-suave);
+}
+.paso.hecho .numero { background: var(--ok); border-color: var(--ok); color: #fff; }
+.paso.hecho .titulo-paso { color: var(--texto-suave); text-decoration: line-through; }
+@media (max-width: 560px) {
+  .paso { grid-template-columns: 28px minmax(0, 1fr); }
+  .paso button { grid-column: 2; justify-self: start; }
+}
+
+/* Deportistas ------------------------------------------------------------- */
+.deportistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.tarjeta-deportista {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-top: 4px solid var(--deporte, var(--borde));
+  border-radius: var(--radio);
+  padding: 16px;
+  white-space: normal;
+}
+.tarjeta-deportista:hover { border-color: var(--texto-suave); border-top-color: var(--deporte, var(--texto-suave)); filter: none; }
+.tarjeta-deportista h3 { font-size: 15px; text-transform: none; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta-deportista dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.tarjeta-deportista dt, .datos-clave dt { font: 500 10.5px var(--fuente); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); }
+.tarjeta-deportista dd { margin: 0; font: 500 14px var(--fuente); }
+.avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font: 400 15px var(--fuente-titulos);
+  background: color-mix(in srgb, var(--deporte, var(--texto-suave)) 18%, var(--superficie));
+  color: var(--deporte, var(--texto-suave));
+  flex: none;
+}
+.avatar.grande { width: 76px; height: 76px; font-size: 21px; }
+.cabeza-ficha { display: flex; gap: 14px; align-items: center; }
+.cabeza-ficha > div { min-width: 0; display: grid; gap: 6px; }
+.datos-clave { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; }
+.datos-clave div { background: var(--superficie-2); border-radius: 8px; padding: 9px 11px; }
+.datos-clave dd { margin: 2px 0 0; font: 500 15px var(--fuente); }
+
+/* Panel lateral ("hoja") --------------------------------------------------- */
+.hoja { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: flex-end; }
+.hoja-fondo { position: absolute; inset: 0; background: var(--velo); }
+.hoja-panel {
+  position: relative;
+  width: min(620px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  background: var(--superficie);
+  border-left: 1px solid var(--borde);
+  padding: 18px 22px 40px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+@media (max-width: 600px) { .hoja-panel { padding-left: 16px; padding-right: 16px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hoja-panel { animation: deslizar .18s ease-out; }
+  @keyframes deslizar { from { transform: translateX(24px); opacity: .6; } }
+}
+.hoja-cerrar { position: sticky; top: 0; justify-self: end; margin-bottom: -14px; z-index: 1; }
+.contenido-hoja, .pila { display: grid; gap: 20px; min-width: 0; }
+.seccion-hoja { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--borde); padding-top: 18px; }
+.encabezado-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Constructor de sesiones -------------------------------------------------- */
+#bloques, .tareas-circuito, #detalle-tareas { display: flex; flex-direction: column; gap: 12px; }
 .bloque {
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -214,79 +530,60 @@ button.elemento-lista:hover { background: #eef4ff; border-color: var(--principal
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: var(--tarjeta);
+  background: var(--superficie);
 }
-.bloque.circuito { background: #f2f6ff; border-color: #b9cdf5; }
+.bloque.circuito { background: var(--acento-suave); border-color: color-mix(in srgb, var(--acento) 40%, var(--borde)); }
 .bloque-cabecera { display: flex; align-items: center; gap: 12px; }
-.bloque-cabecera legend { float: left; margin: 0; font-weight: 700; flex: 1; }
-.series-circuito { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.bloque-cabecera legend { float: left; margin: 0; font: 600 13px var(--fuente); color: var(--texto); flex: 1; }
+.series-circuito { flex-direction: row; align-items: center; gap: 8px; }
 .series-circuito input { width: 70px; }
-
-.boton-quitar {
-  background: none;
-  color: var(--texto-suave);
-  padding: 2px 8px;
-  font-size: 1rem;
-}
-.boton-quitar:hover { background: var(--error-fondo); color: var(--error-texto); }
-
-.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.rejilla label { font-size: 0.85rem; }
-.con-unidad { display: flex; gap: 4px; }
-.con-unidad input { flex: 1; min-width: 0; }
-.con-unidad select { width: auto; padding-left: 6px; padding-right: 6px; }
-
 .botones-anadir { display: flex; gap: 8px; flex-wrap: wrap; }
-
-/* En móvil, los campos con unidad (distancia, ritmo, frecuencia) ocupan
-   toda la fila para que el número no quede cortado. */
-@media (max-width: 520px) {
-  .rejilla label:has(.con-unidad) { grid-column: 1 / -1; }
-}
-
-/* Campos uno al lado del otro: alineados por abajo aunque una etiqueta
-   lleve unidad, p. ej. "Duración (min)", y la otra no. */
-.fila > label, .rejilla > label { justify-content: flex-end; }
-
-/* Detalle de una sesión ------------------------------------------------ */
-#detalle-tareas { display: flex; flex-direction: column; gap: 12px; }
-#detalle-tareas .circuito { gap: 12px; }
-.objetivo-tarea { font-weight: 600; color: var(--principal); }
-
-/* Lo que apunta el deportista, separado de lo prescrito con una línea */
+.objetivo-tarea { font-weight: 600; color: var(--acento); }
 .registro-tarea { border-top: 1px dashed var(--borde); padding-top: 10px; margin-top: 4px; }
 
-/* Un fieldset usado como rejilla no debe ensanchar la página */
-fieldset.rejilla { min-width: 0; }
-
-/* Campos bloqueados (el entrenador ve lo registrado en solo lectura) */
-input:disabled, select:disabled { background: var(--fondo); color: var(--texto); opacity: 1; }
-
-/* Tests de rendimiento ------------------------------------------------- */
-.bloque-tests { display: flex; flex-direction: column; gap: 12px; }
+/* Tests --------------------------------------------------------------------- */
+.bloque-tests { display: grid; gap: 14px; }
 .formulario-test { gap: 10px; }
-.formulario-test button { align-self: flex-start; }
-.rejilla-tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.rejilla-tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .tarjeta-test {
+  background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  padding: 14px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
 }
-.tarjeta-test h3 { margin: 0 0 4px; font-size: 1rem; }
-.tarjeta-test p { margin: 0; }
-.valor-test { font-size: 1.5rem; font-weight: 700; }
-.cambio { font-size: 0.85rem; color: var(--texto-suave); }
-.cambio.mejora { color: var(--exito-texto); }
-.cambio.empeora { color: var(--error-texto); }
-.historial-test { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--borde); font-size: 0.85rem; }
+.valor-test { font: 500 26px/1.1 var(--fuente); }
+.valor-test small { font-size: 13px; color: var(--texto-suave); margin-left: 4px; }
+.cambio { font-size: 12.5px; color: var(--texto-suave); }
+.cambio.mejora { color: var(--ok); }
+.cambio.empeora { color: var(--mal); }
+.mini-grafica { width: 100%; height: 34px; display: block; margin-top: 4px; }
+.mini-grafica polyline { fill: none; stroke: var(--acento); stroke-width: 1.6; }
+.mini-grafica circle { fill: var(--acento); }
+.historial-test { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--borde); font-size: 12.5px; }
 .historial-test li { display: flex; align-items: center; gap: 8px; }
 .historial-test li span { flex: 1; color: var(--texto-suave); }
-.historial-test .boton-quitar { font-size: 0.8rem; }
+.historial-test .boton-quitar { font-size: 12px; }
 @media (max-width: 520px) {
   /* En móvil, el desplegable de tests ocupa toda la fila para que se lea
      el nombre completo ("Contrarreloj 2000 m"). */
   .formulario-test .rejilla > label:first-child { grid-column: 1 / -1; }
 }
+
+/* Enlaces con aspecto de botón (p. ej. "Registrar test" lleva a #tests) */
+a.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  font: 600 14px var(--fuente);
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: var(--superficie);
+  color: var(--texto);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.boton-secundario:hover { border-color: var(--texto-suave); }
+a.boton-secundario.boton-pequeno { padding: 5px 10px; font-size: 13px; }
