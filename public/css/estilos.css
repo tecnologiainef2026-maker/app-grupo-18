@@ -1,0 +1,147 @@
+/* =====================================================================
+   estilos.css — Estilos de la app
+   Los colores están en variables (--nombre) para cambiarlos en un sitio.
+   ===================================================================== */
+
+:root {
+  --fondo: #f4f6f8;
+  --tarjeta: #ffffff;
+  --texto: #1d2329;
+  --texto-suave: #5c6770;
+  --borde: #d5dbe0;
+  --principal: #1f6feb;
+  --principal-hover: #1758c4;
+  --error-fondo: #fdecec;
+  --error-texto: #a1262a;
+  --exito-fondo: #e8f6ee;
+  --exito-texto: #1d6b3d;
+  --radio: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+[hidden] { display: none !important; }
+
+/* Cabecera ----------------------------------------------------------- */
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--tarjeta);
+  border-bottom: 1px solid var(--borde);
+}
+.marca { font-weight: 700; }
+
+/* Contenido ---------------------------------------------------------- */
+main {
+  max-width: 440px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 24px;
+}
+
+h1 { margin: 0 0 4px; font-size: 1.5rem; }
+.subtitulo { margin: 0 0 20px; color: var(--texto-suave); }
+.aviso { color: var(--texto-suave); font-style: italic; }
+
+/* Pestañas ----------------------------------------------------------- */
+.pestanas {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--borde);
+}
+.pestana {
+  flex: 1;
+  background: none;
+  color: var(--texto-suave);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px;
+  margin: 0;
+}
+.pestana:hover { background: none; color: var(--texto); }
+.pestana.activa { color: var(--principal); border-bottom-color: var(--principal); }
+
+/* Formularios -------------------------------------------------------- */
+form { display: flex; flex-direction: column; gap: 14px; }
+
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.95rem; }
+label small { font-weight: 400; color: var(--texto-suave); }
+
+input, select {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--texto);
+  width: 100%;
+}
+input:focus, select:focus { outline: 2px solid var(--principal); outline-offset: 1px; }
+
+.fila { display: flex; gap: 12px; }
+.fila > label { flex: 1; min-width: 0; }
+
+#campos-entrenador, #campos-deportista { display: flex; flex-direction: column; gap: 14px; }
+
+fieldset { border: none; padding: 0; margin: 0; }
+legend { font-weight: 600; margin-bottom: 8px; }
+.opciones-rol { display: flex; gap: 12px; flex-wrap: wrap; }
+.opciones-rol legend { width: 100%; }
+.opcion {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.opcion input { width: auto; }
+.opcion:has(input:checked) { border-color: var(--principal); background: #eef4ff; }
+
+/* Botones ------------------------------------------------------------ */
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--principal);
+  color: #fff;
+  cursor: pointer;
+}
+button:hover { background: var(--principal-hover); }
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.boton-secundario {
+  background: none;
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  padding: 6px 12px;
+}
+.boton-secundario:hover { background: var(--fondo); }
+
+/* Mensajes ----------------------------------------------------------- */
+.mensaje { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; }
+.mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
+.mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }

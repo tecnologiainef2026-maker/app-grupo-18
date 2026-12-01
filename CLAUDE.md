@@ -22,13 +22,24 @@ registro**:
 
 - **Frontend:** página estática con HTML, CSS y JavaScript "a mano", **sin
   paso de compilación** (nada de npm build, React, Vite…). Los ficheros que se
-  publican están en `public/`.
+  publican están en `public/`:
+  - `public/index.html`: la única página; tiene varias "vistas" (acceso,
+    ficha, inicio) que se enseñan u ocultan desde JavaScript.
+  - `public/css/estilos.css`: estilos (colores en variables al principio).
+  - `public/js/config.js`: URL de Supabase y clave **publishable** (pública).
+  - `public/js/app.js`: la lógica de la app.
 - **Base de datos y login:** Supabase (PostgreSQL + Supabase Auth). Se usa
   **supabase-js cargado desde un CDN** con una etiqueta `<script>`, sin
   instalar nada.
 - **Publicación:** Cloudflare (proyecto `app-grupo-18`, publicado como Worker
   con assets estáticos; funciona igual que Cloudflare Pages). Cada push a
   `main` se publica solo. La configuración está en `wrangler.jsonc`.
+  Dirección: https://app-grupo-18.tecnologiainef2026.workers.dev
+- **Login (Supabase Auth):** correo y contraseña (mínimo 8 caracteres). La
+  Site URL y las Redirect URLs de Supabase apuntan a la dirección de arriba.
+  **"Confirm email" está DESACTIVADO** para poder probar sin límite de
+  correos. ⚠️ Pendiente: activarlo antes de la entrega o de tener usuarios
+  reales (Authentication → Sign In / Providers → Email).
 - **Migraciones SQL:** en `supabase/migraciones/`, numeradas en orden
   (`001_...`, `002_...`).
 

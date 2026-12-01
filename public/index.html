@@ -4,15 +4,124 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>App Grupo 18</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f7f9; color: #1f2328; }
-    main { text-align: center; padding: 16px; }
-  </style>
+  <link rel="stylesheet" href="/css/estilos.css">
 </head>
 <body>
+  <header class="cabecera">
+    <span class="marca">App Grupo 18</span>
+    <button id="boton-salir" class="boton-secundario" hidden>Cerrar sesión</button>
+  </header>
+
   <main>
-    <h1>App Grupo 18</h1>
-    <p>Desplegada en Cloudflare Workers.</p>
+    <!-- La app es una sola página con varias "vistas". JavaScript enseña
+         una y esconde las demás con el atributo "hidden". -->
+
+    <!-- VISTA: cargando -->
+    <section id="vista-cargando" class="tarjeta">
+      <p>Cargando…</p>
+    </section>
+
+    <!-- VISTA: acceso (iniciar sesión o crear cuenta) -->
+    <section id="vista-acceso" class="tarjeta" hidden>
+      <h1>Entrenamientos</h1>
+      <p class="subtitulo">Prescribe y registra entrenamientos.</p>
+
+      <div class="pestanas" role="tablist">
+        <button id="pestana-entrar" class="pestana activa" role="tab" aria-selected="true">Iniciar sesión</button>
+        <button id="pestana-registro" class="pestana" role="tab" aria-selected="false">Crear cuenta</button>
+      </div>
+
+      <form id="formulario-entrar">
+        <label>Correo
+          <input type="email" name="correo" autocomplete="email" required>
+        </label>
+        <label>Contraseña
+          <input type="password" name="contrasena" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Entrar</button>
+      </form>
+
+      <form id="formulario-registro" hidden>
+        <label>Correo
+          <input type="email" name="correo" autocomplete="email" required>
+        </label>
+        <label>Contraseña <small>(mínimo 8 caracteres)</small>
+          <input type="password" name="contrasena" autocomplete="new-password" minlength="8" required>
+        </label>
+        <button type="submit">Crear cuenta</button>
+      </form>
+
+      <p id="mensaje-acceso" class="mensaje" role="alert" hidden></p>
+    </section>
+
+    <!-- VISTA: ficha (se muestra si el usuario aún no ha rellenado sus datos) -->
+    <section id="vista-ficha" class="tarjeta" hidden>
+      <h1>Completa tu ficha</h1>
+      <p class="subtitulo">Solo hay que hacerlo una vez.</p>
+
+      <form id="formulario-ficha">
+        <fieldset class="opciones-rol">
+          <legend>¿Qué eres?</legend>
+          <label class="opcion"><input type="radio" name="rol" value="deportista" required> Deportista</label>
+          <label class="opcion"><input type="radio" name="rol" value="entrenador"> Entrenador</label>
+        </fieldset>
+
+        <label>DNI
+          <input type="text" name="dni" autocomplete="off" required>
+        </label>
+        <label>Nombre y apellidos
+          <input type="text" name="nombre" autocomplete="name" required>
+        </label>
+
+        <!-- Campos solo para entrenadores -->
+        <div id="campos-entrenador" hidden>
+          <label>Especialidad
+            <input type="text" name="especialidad" placeholder="Ej.: ciclismo, remo…">
+          </label>
+        </div>
+
+        <!-- Campos solo para deportistas -->
+        <div id="campos-deportista" hidden>
+          <label>Fecha de nacimiento
+            <input type="date" name="fecha_nacimiento">
+          </label>
+          <label>Deporte
+            <input type="text" name="deporte" placeholder="Ej.: ciclismo, remo…">
+          </label>
+          <div class="fila">
+            <label>FC máxima <small>(ppm)</small>
+              <input type="number" name="fc_maxima" min="1" max="250">
+            </label>
+            <label>FC en reposo <small>(ppm)</small>
+              <input type="number" name="fc_reposo" min="1" max="250">
+            </label>
+          </div>
+          <label>Entrenador
+            <select name="id_entrenador">
+              <option value="">Sin entrenador por ahora</option>
+            </select>
+          </label>
+        </div>
+
+        <button type="submit">Guardar ficha</button>
+      </form>
+
+      <p id="mensaje-ficha" class="mensaje" role="alert" hidden></p>
+    </section>
+
+    <!-- VISTA: inicio (usuario con sesión y ficha) -->
+    <section id="vista-inicio" class="tarjeta" hidden>
+      <h1 id="saludo">Hola</h1>
+      <p id="descripcion-rol" class="subtitulo"></p>
+      <p id="mi-entrenador" hidden></p>
+      <p class="aviso">Próximamente: sesiones, tareas y tests.</p>
+    </section>
   </main>
+
+  <!-- 1º la librería de Supabase (versión fija), 2º nuestra configuración,
+       3º la lógica de la app. El orden importa. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/app.js"></script>
 </body>
 </html>
