@@ -7,7 +7,7 @@
 -- No hacen falta políticas nuevas: las políticas RLS y los permisos
 -- (GRANT) son por tabla y cubren también las columnas nuevas.
 --
--- PENDIENTE DE APROBACIÓN: este fichero NO se ha aplicado a Supabase.
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-01 (aprobado por el grupo).
 -- =====================================================================
 
 
