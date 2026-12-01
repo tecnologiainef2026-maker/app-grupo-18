@@ -19,14 +19,14 @@
 -- ENTRENADORES
 -- ---------------------------------------------------------------------
 create table public.entrenadores (
-  dni_entrenador text primary key,                         -- PK
+  id_entrenador  uuid primary key default gen_random_uuid(),  -- PK
+                 -- Código aleatorio que crea Postgres. No es un dato
+                 -- personal, así que se puede enseñar al deportista.
+  dni_entrenador text not null unique,   -- único, pero ya no es la PK
   usuario_id     uuid unique
                  references auth.users (id) on delete set null,
                  -- Enlace con la cuenta de Supabase Auth (para RLS).
                  -- No aparece en el diagrama: se añade para el login.
-  codigo         uuid not null unique default gen_random_uuid(),
-                 -- Código público aleatorio. Sirve para que el deportista
-                 -- elija entrenador sin ver su DNI. No está en el diagrama.
   nombre         text not null,
   correo         text not null unique,
   especialidad   text
@@ -37,7 +37,7 @@ create table public.entrenadores (
 -- DEPORTISTAS
 -- Relación "Entrena": un entrenador (1) entrena a muchos deportistas (N)
 -- El deportista se da de alta él mismo y después elige a su entrenador.
--- -> la FK dni_entrenador va en la tabla del lado N (deportistas).
+-- -> la FK id_entrenador va en la tabla del lado N (deportistas).
 -- ---------------------------------------------------------------------
 create table public.deportistas (
   dni_deportista   text primary key,                       -- PK
@@ -49,8 +49,8 @@ create table public.deportistas (
   deporte          text,
   fc_maxima        smallint check (fc_maxima > 0),          -- pulsaciones/min
   fc_reposo        smallint check (fc_reposo > 0),          -- pulsaciones/min
-  dni_entrenador   text
-                   references public.entrenadores (dni_entrenador)
+  id_entrenador    uuid
+                   references public.entrenadores (id_entrenador)
                    on delete set null                       -- FK
 );
 
@@ -105,14 +105,14 @@ create table public.test_sprint_200m (
 -- ---------------------------------------------------------------------
 -- SESIONES (lo que el entrenador prescribe)
 -- "Realiza": deportista (1) - sesiones (N) -> FK dni_deportista
--- "Diseña":  entrenador (1) - sesiones (N) -> FK dni_entrenador
+-- "Diseña":  entrenador (1) - sesiones (N) -> FK id_entrenador
 -- ---------------------------------------------------------------------
 create table public.sesiones (
   id_sesion      bigint generated always as identity primary key,  -- PK
   dni_deportista text not null
                  references public.deportistas (dni_deportista) on delete cascade,
-  dni_entrenador text
-                 references public.entrenadores (dni_entrenador) on delete set null,
+  id_entrenador  uuid
+                 references public.entrenadores (id_entrenador) on delete set null,
   fecha          date not null,
   hora           time,
   duracion_min   integer check (duracion_min > 0),
@@ -239,14 +239,14 @@ create table public.tareas_realizadas (
 -- Sin ellos, buscar "las sesiones de un deportista" o borrar en cascada
 -- obliga a recorrer la tabla entera.
 -- ---------------------------------------------------------------------
-create index on public.deportistas (dni_entrenador);
+create index on public.deportistas (id_entrenador);
 create index on public.test_ftp (dni_deportista);
 create index on public.test_vo2max (dni_deportista);
 create index on public.test_contrarreloj_30min (dni_deportista);
 create index on public.test_contrarreloj_2000m (dni_deportista);
 create index on public.test_sprint_200m (dni_deportista);
 create index on public.sesiones (dni_deportista);
-create index on public.sesiones (dni_entrenador);
+create index on public.sesiones (id_entrenador);
 create index on public.tareas (id_sesion);
 create index on public.tareas (id_circuito, id_sesion);
 -- circuitos (id_sesion) ya queda cubierto por unique (id_sesion, orden).

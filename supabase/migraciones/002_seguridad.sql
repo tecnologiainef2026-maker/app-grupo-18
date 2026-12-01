@@ -33,12 +33,12 @@
 create schema if not exists privado;
 grant usage on schema privado to authenticated;
 
--- DNI del entrenador que ha iniciado sesión (NULL si no es entrenador).
-create function privado.mi_dni_entrenador()
-returns text
+-- id del entrenador que ha iniciado sesión (NULL si no es entrenador).
+create function privado.mi_id_entrenador()
+returns uuid
 language sql stable security definer set search_path = ''
 as $$
-  select dni_entrenador from public.entrenadores
+  select id_entrenador from public.entrenadores
   where usuario_id = (select auth.uid());
 $$;
 
@@ -51,12 +51,12 @@ as $$
   where usuario_id = (select auth.uid());
 $$;
 
--- DNI del entrenador del deportista que ha iniciado sesión.
+-- id del entrenador del deportista que ha iniciado sesión.
 create function privado.mi_entrenador()
-returns text
+returns uuid
 language sql stable security definer set search_path = ''
 as $$
-  select dni_entrenador from public.deportistas
+  select id_entrenador from public.deportistas
   where usuario_id = (select auth.uid());
 $$;
 
@@ -68,7 +68,7 @@ as $$
   select exists (
     select 1 from public.deportistas d
     where d.dni_deportista = p_dni
-      and d.dni_entrenador = privado.mi_dni_entrenador()
+      and d.id_entrenador = privado.mi_id_entrenador()
   );
 $$;
 
@@ -163,9 +163,9 @@ alter table public.tareas_realizadas       enable row level security;
 -- ---------------------------------------------------------------------
 
 -- ENTRENADORES ---------------------------------------------------------
--- Cada entrenador solo ve su propia ficha completa. Los demás usuarios
--- ven únicamente nombre y especialidad, a través de la función
--- public.lista_entrenadores() (ver sección 4).
+-- Cada entrenador solo ve su propia ficha completa (con DNI y correo).
+-- Los demás usuarios ven únicamente nombre y especialidad, a través de
+-- la función public.lista_entrenadores() (ver sección 4).
 create policy "entrenadores: ver mi ficha"
   on public.entrenadores for select to authenticated
   using (usuario_id = (select auth.uid()));
@@ -186,10 +186,11 @@ create policy "deportistas: ver mi ficha o las de mis deportistas"
   on public.deportistas for select to authenticated
   using (
     usuario_id = (select auth.uid())
-    or dni_entrenador = (select privado.mi_dni_entrenador())
+    or id_entrenador = (select privado.mi_id_entrenador())
   );
 
--- Cada deportista crea su propia ficha (y en ella elige entrenador).
+-- Cada deportista crea su propia ficha y en ella elige entrenador,
+-- poniendo en id_entrenador el id que le da lista_entrenadores().
 create policy "deportistas: darme de alta"
   on public.deportistas for insert to authenticated
   with check (usuario_id = (select auth.uid()));
@@ -198,16 +199,16 @@ create policy "deportistas: editar mi ficha o las de mis deportistas"
   on public.deportistas for update to authenticated
   using (
     usuario_id = (select auth.uid())
-    or dni_entrenador = (select privado.mi_dni_entrenador())
+    or id_entrenador = (select privado.mi_id_entrenador())
   )
   with check (
     usuario_id = (select auth.uid())
-    or dni_entrenador = (select privado.mi_dni_entrenador())
+    or id_entrenador = (select privado.mi_id_entrenador())
   );
 
 create policy "deportistas: el entrenador borra a sus deportistas"
   on public.deportistas for delete to authenticated
-  using (dni_entrenador = (select privado.mi_dni_entrenador()));
+  using (id_entrenador = (select privado.mi_id_entrenador()));
 
 -- TESTS (las 5 tablas tienen las mismas reglas) -----------------------
 -- El deportista y su entrenador pueden ver, apuntar, corregir y borrar.
@@ -246,7 +247,7 @@ create policy "sesiones: el entrenador prescribe"
   on public.sesiones for insert to authenticated
   with check (
     privado.es_mi_deportista(dni_deportista)
-    and dni_entrenador = (select privado.mi_dni_entrenador())
+    and id_entrenador = (select privado.mi_id_entrenador())
   );
 
 create policy "sesiones: el entrenador modifica"
@@ -254,7 +255,7 @@ create policy "sesiones: el entrenador modifica"
   using (privado.es_mi_deportista(dni_deportista))
   with check (
     privado.es_mi_deportista(dni_deportista)
-    and dni_entrenador = (select privado.mi_dni_entrenador())
+    and id_entrenador = (select privado.mi_id_entrenador())
   );
 
 create policy "sesiones: el entrenador borra"
@@ -348,56 +349,24 @@ create policy "tareas_realizadas: deportista o su entrenador"
 
 
 -- ---------------------------------------------------------------------
--- 4. ELEGIR ENTRENADOR SIN VER SUS DATOS PERSONALES
--- Estas dos funciones están en "public", así que la app puede llamarlas
--- con supabase.rpc('nombre_funcion'). Son "security definer" para poder
--- leer la tabla entrenadores, pero solo devuelven o cambian lo justo.
+-- 4. LISTA DE ENTRENADORES SIN DATOS PERSONALES
+-- Esta función está en "public", así que la app puede llamarla con
+-- supabase.rpc('lista_entrenadores'). Es "security definer" para poder
+-- leer la tabla entrenadores, pero solo devuelve id, nombre y
+-- especialidad (ni DNI ni correo). es_mi_entrenador = true marca el
+-- entrenador del deportista que pregunta ("Tu entrenador: ...").
 -- ---------------------------------------------------------------------
-
--- Lista de entrenadores: SOLO código, nombre y especialidad (ni DNI ni
--- correo). es_mi_entrenador = true marca el entrenador del deportista
--- que pregunta, para que la app pueda mostrar "Tu entrenador: ...".
--- Uso: supabase.rpc('lista_entrenadores')
 create function public.lista_entrenadores()
-returns table (codigo uuid, nombre text, especialidad text, es_mi_entrenador boolean)
+returns table (id_entrenador uuid, nombre text, especialidad text, es_mi_entrenador boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select e.codigo, e.nombre, e.especialidad,
-         coalesce(e.dni_entrenador = privado.mi_entrenador(), false)
+  select e.id_entrenador, e.nombre, e.especialidad,
+         coalesce(e.id_entrenador = privado.mi_entrenador(), false)
   from public.entrenadores e
   order by e.nombre;
 $$;
 
--- El deportista que ha iniciado sesión elige (o cambia) su entrenador
--- usando el código que le ha dado lista_entrenadores().
--- Uso: supabase.rpc('elegir_entrenador', { p_codigo: '...' })
-create function public.elegir_entrenador(p_codigo uuid)
-returns void
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_dni_entrenador text;
-begin
-  select dni_entrenador into v_dni_entrenador
-  from public.entrenadores where codigo = p_codigo;
-
-  if v_dni_entrenador is null then
-    raise exception 'No existe ningún entrenador con ese código';
-  end if;
-
-  update public.deportistas
-  set dni_entrenador = v_dni_entrenador
-  where usuario_id = (select auth.uid());
-
-  if not found then
-    raise exception 'Primero tienes que crear tu ficha de deportista';
-  end if;
-end;
-$$;
-
--- Por defecto cualquiera podría ejecutarlas; solo los usuarios con
+-- Por defecto cualquiera podría ejecutarla; solo los usuarios con
 -- sesión iniciada pueden.
 revoke all on function public.lista_entrenadores() from public, anon;
-revoke all on function public.elegir_entrenador(uuid) from public, anon;
 grant execute on function public.lista_entrenadores() to authenticated;
-grant execute on function public.elegir_entrenador(uuid) to authenticated;

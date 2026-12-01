@@ -39,7 +39,7 @@ minúsculas y sin tildes. Detalle completo en `supabase/migraciones/001_tablas.s
 
 | Tabla | Clave primaria | Se relaciona con |
 |---|---|---|
-| `entrenadores` | `dni_entrenador` | Supabase Auth (`usuario_id`) |
+| `entrenadores` | `id_entrenador` (código aleatorio; el DNI es una columna única aparte) | Supabase Auth (`usuario_id`) |
 | `deportistas` | `dni_deportista` | `entrenadores` (N:1), Auth (`usuario_id`) |
 | `test_ftp`, `test_vo2max`, `test_contrarreloj_30min`, `test_contrarreloj_2000m`, `test_sprint_200m` | `id_test` | `deportistas` (N:1) |
 | `sesiones` | `id_sesion` | `deportistas` (N:1), `entrenadores` (N:1) |
@@ -60,8 +60,9 @@ Ideas clave:
 - Alta de usuarios: entrenadores y deportistas se registran ellos mismos.
   El deportista, al darse de alta, elige a su entrenador de la lista.
   De los entrenadores solo se publica nombre y especialidad: la app usa
-  `supabase.rpc('lista_entrenadores')` y
-  `supabase.rpc('elegir_entrenador', { p_codigo })`, nunca el DNI ni el correo.
+  `supabase.rpc('lista_entrenadores')` y guarda el `id_entrenador` elegido
+  en la ficha del deportista. El DNI y el correo del entrenador solo los ve
+  él mismo; `deportistas` y `sesiones` guardan `id_entrenador`, no el DNI.
 - Seguridad: RLS activado en todas las tablas (`002_seguridad.sql`). Un
   entrenador solo ve a sus deportistas; un deportista solo ve lo suyo; sin
   iniciar sesión no se ve nada.
