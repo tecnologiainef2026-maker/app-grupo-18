@@ -17,6 +17,8 @@ const vistas = {
   acceso:   document.getElementById('vista-acceso'),
   ficha:    document.getElementById('vista-ficha'),
   inicio:   document.getElementById('vista-inicio'),
+  deportista:  document.getElementById('vista-deportista'),   // entrenador.js
+  nuevaSesion: document.getElementById('vista-nueva-sesion'), // entrenador.js
 };
 
 const botonSalir = document.getElementById('boton-salir');
@@ -76,6 +78,10 @@ function traducirError(error) {
     if (detalle.includes('usuario_id')) return 'Tu cuenta ya tiene una ficha. Recarga la página.';
     return 'Ya existe una ficha con esos datos.';
   }
+  // 23514 = un valor no cumple una regla "check" (p. ej. RPE mayor que 10).
+  if (error.code === '23514') return 'Algún valor está fuera de lo permitido. Revisa los números.';
+  // 42501 = RLS ha bloqueado la operación.
+  if (error.code === '42501') return 'No tienes permiso para hacer eso.';
   return 'Ha ocurrido un error: ' + texto;
 }
 
@@ -107,7 +113,7 @@ function numeroONulo(valor) {
 async function buscarPerfil(idUsuario) {
   const entrenador = await clienteSupabase
     .from('entrenadores')
-    .select('nombre, especialidad')
+    .select('id_entrenador, nombre, especialidad')
     .eq('usuario_id', idUsuario)
     .maybeSingle();               // devuelve la fila o null, sin error si no hay
   if (entrenador.error) throw entrenador.error;
@@ -312,11 +318,14 @@ async function pintarInicio(perfil) {
   const descripcion = document.getElementById('descripcion-rol');
   const miEntrenador = document.getElementById('mi-entrenador');
   miEntrenador.hidden = true;
+  document.getElementById('panel-entrenador').hidden = perfil.rol !== 'entrenador';
+  document.getElementById('aviso-proximamente').hidden = perfil.rol === 'entrenador';
 
   if (perfil.rol === 'entrenador') {
     descripcion.textContent = perfil.especialidad
       ? `Entrenador · ${perfil.especialidad}`
       : 'Entrenador';
+    await cargarMisDeportistas(perfil);   // está en entrenador.js
     return;
   }
 
@@ -342,6 +351,12 @@ botonSalir.addEventListener('click', async () => {
   cambiarPestana(false);
   mostrarVista('acceso');
 });
+
+
+// Botones "← Volver" (tienen data-volver con la vista a la que vuelven).
+for (const boton of document.querySelectorAll('[data-volver]')) {
+  boton.addEventListener('click', () => mostrarVista(boton.dataset.volver));
+}
 
 
 // ¡Arrancamos!

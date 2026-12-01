@@ -17,12 +17,12 @@
          una y esconde las demás con el atributo "hidden". -->
 
     <!-- VISTA: cargando -->
-    <section id="vista-cargando" class="tarjeta">
+    <section id="vista-cargando" class="tarjeta estrecha">
       <p>Cargando…</p>
     </section>
 
     <!-- VISTA: acceso (iniciar sesión o crear cuenta) -->
-    <section id="vista-acceso" class="tarjeta" hidden>
+    <section id="vista-acceso" class="tarjeta estrecha" hidden>
       <h1>Entrenamientos</h1>
       <p class="subtitulo">Prescribe y registra entrenamientos.</p>
 
@@ -55,7 +55,7 @@
     </section>
 
     <!-- VISTA: ficha (se muestra si el usuario aún no ha rellenado sus datos) -->
-    <section id="vista-ficha" class="tarjeta" hidden>
+    <section id="vista-ficha" class="tarjeta estrecha" hidden>
       <h1>Completa tu ficha</h1>
       <p class="subtitulo">Solo hay que hacerlo una vez.</p>
 
@@ -114,14 +114,142 @@
       <h1 id="saludo">Hola</h1>
       <p id="descripcion-rol" class="subtitulo"></p>
       <p id="mi-entrenador" hidden></p>
-      <p class="aviso">Próximamente: sesiones, tareas y tests.</p>
+      <p id="aviso-proximamente" class="aviso">Próximamente: sesiones, tareas y tests.</p>
+
+      <!-- Solo para entrenadores: la lista de sus deportistas -->
+      <div id="panel-entrenador" hidden>
+        <h2>Mis deportistas</h2>
+        <p id="sin-deportistas" class="aviso" hidden>
+          Todavía no tienes deportistas. Cuando un deportista te elija como
+          entrenador al darse de alta, aparecerá aquí.
+        </p>
+        <ul id="lista-deportistas" class="lista"></ul>
+      </div>
     </section>
+
+    <!-- VISTA (entrenador): un deportista y sus sesiones -->
+    <section id="vista-deportista" class="tarjeta" hidden>
+      <button class="enlace-volver" data-volver="inicio">← Mis deportistas</button>
+      <h1 id="deportista-nombre"></h1>
+      <p id="deportista-datos" class="subtitulo"></p>
+
+      <div class="encabezado-seccion">
+        <h2>Sesiones</h2>
+        <button id="boton-nueva-sesion">+ Nueva sesión</button>
+      </div>
+      <p id="sin-sesiones" class="aviso" hidden>Todavía no le has prescrito ninguna sesión.</p>
+      <ul id="lista-sesiones" class="lista"></ul>
+      <p id="mensaje-deportista" class="mensaje" role="alert" hidden></p>
+    </section>
+
+    <!-- VISTA (entrenador): prescribir una sesión nueva -->
+    <section id="vista-nueva-sesion" class="tarjeta" hidden>
+      <button class="enlace-volver" data-volver="deportista">← Volver</button>
+      <h1>Nueva sesión</h1>
+      <p id="nueva-sesion-para" class="subtitulo"></p>
+
+      <form id="formulario-sesion">
+        <div class="fila">
+          <label>Fecha
+            <input type="date" name="fecha" required>
+          </label>
+          <label>Hora
+            <input type="time" name="hora">
+          </label>
+        </div>
+        <div class="fila">
+          <label>Duración <small>(min)</small>
+            <input type="number" name="duracion_min" min="1">
+          </label>
+          <label>RPE previsto <small>(0-10)</small>
+            <input type="number" name="rpe_previsto" min="0" max="10">
+          </label>
+        </div>
+        <label>Objetivo de la sesión
+          <input type="text" name="objetivo" placeholder="Ej.: rodaje aeróbico, series de umbral…">
+        </label>
+
+        <h2>Tareas</h2>
+        <p class="ayuda">
+          Añade las tareas en el orden en que se harán. Un <strong>circuito</strong>
+          es un grupo de tareas que se repite varias series seguidas.
+        </p>
+        <div id="bloques"></div>
+        <div class="botones-anadir">
+          <button type="button" id="boton-anadir-tarea" class="boton-secundario">+ Tarea</button>
+          <button type="button" id="boton-anadir-circuito" class="boton-secundario">+ Circuito</button>
+        </div>
+
+        <button type="submit">Guardar sesión</button>
+      </form>
+      <p id="mensaje-sesion" class="mensaje" role="alert" hidden></p>
+    </section>
+
+    <!-- PLANTILLAS: trozos de HTML que JavaScript copia cada vez que se
+         añade una tarea o un circuito. <template> no se ve en la página. -->
+    <template id="plantilla-tarea">
+      <fieldset class="bloque tarea">
+        <div class="bloque-cabecera">
+          <legend class="titulo-tarea">Tarea</legend>
+          <button type="button" class="boton-quitar" title="Quitar tarea">✕</button>
+        </div>
+        <div class="rejilla">
+          <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
+          <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
+          <label>Descanso <small>(s)</small> <input type="number" data-campo="descanso_s" min="0"></label>
+          <label>Zona
+            <select data-campo="zona_entrenamiento">
+              <option value="">—</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option>
+            </select>
+          </label>
+        </div>
+        <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
+        <div class="rejilla">
+          <label>Distancia
+            <span class="con-unidad">
+              <input type="number" data-campo="distancia" min="0.01" step="any">
+              <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
+            </span>
+          </label>
+          <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
+          <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
+          <label>Ritmo
+            <span class="con-unidad">
+              <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
+              <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
+            </span>
+          </label>
+          <label>Frecuencia
+            <span class="con-unidad">
+              <input type="number" data-campo="frecuencia" min="1" step="any">
+              <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+    </template>
+
+    <template id="plantilla-circuito">
+      <fieldset class="bloque circuito">
+        <div class="bloque-cabecera">
+          <legend class="titulo-circuito">Circuito</legend>
+          <label class="series-circuito">Series <input type="number" data-campo="series" min="1" value="3" required></label>
+          <button type="button" class="boton-quitar" title="Quitar circuito">✕</button>
+        </div>
+        <div class="tareas-circuito"></div>
+        <button type="button" class="boton-secundario boton-anadir-tarea-circuito">+ Tarea en el circuito</button>
+      </fieldset>
+    </template>
   </main>
 
   <!-- 1º la librería de Supabase (versión fija), 2º nuestra configuración,
-       3º la lógica de la app. El orden importa. -->
+       3º las pantallas del entrenador, 4º la lógica principal, que arranca
+       la app. El orden importa. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="/js/config.js"></script>
+  <script src="/js/entrenador.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

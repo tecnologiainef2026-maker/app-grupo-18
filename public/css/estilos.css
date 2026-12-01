@@ -43,7 +43,7 @@ body {
 
 /* Contenido ---------------------------------------------------------- */
 main {
-  max-width: 440px;
+  max-width: 640px;
   margin: 32px auto;
   padding: 0 16px;
 }
@@ -55,7 +55,12 @@ main {
   padding: 24px;
 }
 
+/* Las tarjetas de acceso y ficha son más estrechas que las del entrenador */
+.estrecha { max-width: 440px; margin: 0 auto; }
+
 h1 { margin: 0 0 4px; font-size: 1.5rem; }
+h2 { margin: 24px 0 12px; font-size: 1.15rem; }
+.ayuda { margin: 0 0 8px; color: var(--texto-suave); font-size: 0.9rem; }
 .subtitulo { margin: 0 0 20px; color: var(--texto-suave); }
 .aviso { color: var(--texto-suave); font-style: italic; }
 
@@ -145,3 +150,87 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .mensaje { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; }
 .mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
 .mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }
+
+/* Listas (deportistas, sesiones) -------------------------------------- */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.elemento-lista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  text-align: left;
+  font-weight: 400;
+}
+button.elemento-lista:hover { background: #eef4ff; border-color: var(--principal); }
+.detalle { color: var(--texto-suave); font-size: 0.9rem; }
+
+.fila-sesion { flex-direction: row; align-items: center; gap: 12px; }
+.fila-sesion > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.etiqueta { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.etiqueta.realizada { background: var(--exito-fondo); color: var(--exito-texto); }
+.etiqueta.pendiente { background: #fff4dc; color: #8a5a00; }
+
+.boton-pequeno { padding: 4px 10px; font-size: 0.85rem; }
+
+.encabezado-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+.encabezado-seccion h2 { margin: 0; }
+
+.enlace-volver {
+  background: none;
+  color: var(--principal);
+  padding: 0;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+.enlace-volver:hover { background: none; text-decoration: underline; }
+
+/* Constructor de sesiones --------------------------------------------- */
+#bloques, .tareas-circuito { display: flex; flex-direction: column; gap: 12px; }
+
+.bloque {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--tarjeta);
+}
+.bloque.circuito { background: #f2f6ff; border-color: #b9cdf5; }
+.bloque-cabecera { display: flex; align-items: center; gap: 12px; }
+.bloque-cabecera legend { float: left; margin: 0; font-weight: 700; flex: 1; }
+.series-circuito { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.series-circuito input { width: 70px; }
+
+.boton-quitar {
+  background: none;
+  color: var(--texto-suave);
+  padding: 2px 8px;
+  font-size: 1rem;
+}
+.boton-quitar:hover { background: var(--error-fondo); color: var(--error-texto); }
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.rejilla label { font-size: 0.85rem; }
+.con-unidad { display: flex; gap: 4px; }
+.con-unidad input { flex: 1; min-width: 0; }
+.con-unidad select { width: auto; padding-left: 6px; padding-right: 6px; }
+
+.botones-anadir { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* En móvil, los campos con unidad (distancia, ritmo, frecuencia) ocupan
+   toda la fila para que el número no quede cortado. */
+@media (max-width: 520px) {
+  .rejilla label:has(.con-unidad) { grid-column: 1 / -1; }
+}
+
+/* Campos uno al lado del otro: alineados por abajo aunque una etiqueta
+   lleve unidad, p. ej. "Duración (min)", y la otra no. */
+.fila > label, .rejilla > label { justify-content: flex-end; }
