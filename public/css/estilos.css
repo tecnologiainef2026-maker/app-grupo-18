@@ -261,3 +261,32 @@ fieldset.rejilla { min-width: 0; }
 
 /* Campos bloqueados (el entrenador ve lo registrado en solo lectura) */
 input:disabled, select:disabled { background: var(--fondo); color: var(--texto); opacity: 1; }
+
+/* Tests de rendimiento ------------------------------------------------- */
+.bloque-tests { display: flex; flex-direction: column; gap: 12px; }
+.formulario-test { gap: 10px; }
+.formulario-test button { align-self: flex-start; }
+.rejilla-tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.tarjeta-test {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tarjeta-test h3 { margin: 0 0 4px; font-size: 1rem; }
+.tarjeta-test p { margin: 0; }
+.valor-test { font-size: 1.5rem; font-weight: 700; }
+.cambio { font-size: 0.85rem; color: var(--texto-suave); }
+.cambio.mejora { color: var(--exito-texto); }
+.cambio.empeora { color: var(--error-texto); }
+.historial-test { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--borde); font-size: 0.85rem; }
+.historial-test li { display: flex; align-items: center; gap: 8px; }
+.historial-test li span { flex: 1; color: var(--texto-suave); }
+.historial-test .boton-quitar { font-size: 0.8rem; }
+@media (max-width: 520px) {
+  /* En móvil, el desplegable de tests ocupa toda la fila para que se lea
+     el nombre completo ("Contrarreloj 2000 m"). */
+  .formulario-test .rejilla > label:first-child { grid-column: 1 / -1; }
+}

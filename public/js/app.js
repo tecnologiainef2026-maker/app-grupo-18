@@ -269,7 +269,6 @@ async function pintarInicio(perfil) {
   miEntrenador.hidden = true;
   document.getElementById('panel-entrenador').hidden = perfil.rol !== 'entrenador';
   document.getElementById('panel-deportista').hidden = perfil.rol !== 'deportista';
-  document.getElementById('aviso-proximamente').hidden = perfil.rol === 'entrenador';
 
   if (perfil.rol === 'entrenador') {
     descripcion.textContent = perfil.especialidad
@@ -292,6 +291,7 @@ async function pintarInicio(perfil) {
   miEntrenador.hidden = false;
 
   await cargarMisSesiones(perfil);   // está en deportista.js
+  await testsDelDeportista.cargar(perfil.dni_deportista);   // tests.js
 }
 
 

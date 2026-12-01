@@ -33,6 +33,10 @@ registro**:
   - `public/js/entrenador.js`: "Mis deportistas", sesiones de un deportista
     y formulario "Nueva sesión" (tareas y circuitos).
   - `public/js/deportista.js`: "Mis sesiones" del deportista.
+  - `public/js/tests.js`: tests de rendimiento (apuntar, ver historial y
+    borrar). El mismo bloque aparece en el inicio del deportista y en la
+    vista del deportista que abre el entrenador. Los tiempos (2000 m,
+    sprint) se escriben como 7:05 y se guardan en segundos.
   - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
     realizado y el entrenador lo ve en solo lectura.
   - `public/js/app.js`: arranque, login, registro y ficha. Se carga el

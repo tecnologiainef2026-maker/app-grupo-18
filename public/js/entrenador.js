@@ -76,7 +76,10 @@ async function abrirDeportista(deportista) {
   document.getElementById('deportista-datos').textContent = resumenDeportista(deportista);
   ocultarMensaje(document.getElementById('mensaje-deportista'));
   mostrarVista('deportista');
-  await cargarSesiones();
+  await Promise.all([
+    cargarSesiones(),
+    testsVistaEntrenador.cargar(deportista.dni_deportista),   // tests.js
+  ]);
 }
 
 async function cargarSesiones() {

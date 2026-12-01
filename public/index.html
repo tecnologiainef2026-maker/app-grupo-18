@@ -114,7 +114,6 @@
       <h1 id="saludo">Hola</h1>
       <p id="descripcion-rol" class="subtitulo"></p>
       <p id="mi-entrenador" hidden></p>
-      <p id="aviso-proximamente" class="aviso">Próximamente: tests de rendimiento.</p>
 
       <!-- Solo para deportistas: sus sesiones -->
       <div id="panel-deportista" hidden>
@@ -124,6 +123,9 @@
           aparecerá aquí.
         </p>
         <ul id="lista-mis-sesiones" class="lista"></ul>
+
+        <h2>Mis tests</h2>
+        <div id="tests-deportista"></div>
       </div>
 
       <!-- Solo para entrenadores: la lista de sus deportistas -->
@@ -150,6 +152,9 @@
       <p id="sin-sesiones" class="aviso" hidden>Todavía no le has prescrito ninguna sesión.</p>
       <ul id="lista-sesiones" class="lista"></ul>
       <p id="mensaje-deportista" class="mensaje" role="alert" hidden></p>
+
+      <h2>Tests</h2>
+      <div id="tests-entrenador"></div>
     </section>
 
     <!-- VISTA (entrenador): prescribir una sesión nueva -->
@@ -275,6 +280,24 @@
       </fieldset>
     </template>
 
+    <!-- Bloque de tests de rendimiento (tests.js lo copia en dos sitios) -->
+    <template id="plantilla-tests">
+      <div class="bloque-tests">
+        <form class="formulario-test">
+          <div class="rejilla">
+            <label>Test <select name="tipo"></select></label>
+            <label>Fecha <input type="date" name="fecha" required></label>
+            <label>Resultado <small class="unidad-resultado"></small>
+              <input type="text" name="resultado" inputmode="decimal" required>
+            </label>
+          </div>
+          <button type="submit" class="boton-secundario">Apuntar resultado</button>
+        </form>
+        <p class="mensaje" role="alert" hidden></p>
+        <div class="rejilla-tests"></div>
+      </div>
+    </template>
+
     <!-- Lo que el deportista apunta de cada tarea (vista de detalle) -->
     <template id="plantilla-registro-tarea">
       <div class="registro-tarea rejilla">
@@ -313,6 +336,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="/js/config.js"></script>
   <script src="/js/utilidades.js"></script>
+  <script src="/js/tests.js"></script>
   <script src="/js/entrenador.js"></script>
   <script src="/js/deportista.js"></script>
   <script src="/js/sesion.js"></script>
