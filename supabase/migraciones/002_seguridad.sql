@@ -51,6 +51,15 @@ as $$
   where usuario_id = (select auth.uid());
 $$;
 
+-- DNI del entrenador del deportista que ha iniciado sesión.
+create function privado.mi_entrenador()
+returns text
+language sql stable security definer set search_path = ''
+as $$
+  select dni_entrenador from public.deportistas
+  where usuario_id = (select auth.uid());
+$$;
+
 -- ¿El deportista p_dni está entrenado por el usuario actual?
 create function privado.es_mi_deportista(p_dni text)
 returns boolean
@@ -154,11 +163,12 @@ alter table public.tareas_realizadas       enable row level security;
 -- ---------------------------------------------------------------------
 
 -- ENTRENADORES ---------------------------------------------------------
--- Cualquier usuario con sesión iniciada ve la lista de entrenadores,
--- porque el deportista tiene que poder elegir el suyo al darse de alta.
-create policy "entrenadores: ver la lista de entrenadores"
+-- Cada entrenador solo ve su propia ficha completa. Los demás usuarios
+-- ven únicamente nombre y especialidad, a través de la función
+-- public.lista_entrenadores() (ver sección 4).
+create policy "entrenadores: ver mi ficha"
   on public.entrenadores for select to authenticated
-  using (true);
+  using (usuario_id = (select auth.uid()));
 
 create policy "entrenadores: darme de alta"
   on public.entrenadores for insert to authenticated
@@ -335,3 +345,59 @@ create policy "tareas_realizadas: deportista o su entrenador"
   on public.tareas_realizadas for all to authenticated
   using (privado.puede_ver_tarea(id_tarea))
   with check (privado.puede_ver_tarea(id_tarea));
+
+
+-- ---------------------------------------------------------------------
+-- 4. ELEGIR ENTRENADOR SIN VER SUS DATOS PERSONALES
+-- Estas dos funciones están en "public", así que la app puede llamarlas
+-- con supabase.rpc('nombre_funcion'). Son "security definer" para poder
+-- leer la tabla entrenadores, pero solo devuelven o cambian lo justo.
+-- ---------------------------------------------------------------------
+
+-- Lista de entrenadores: SOLO código, nombre y especialidad (ni DNI ni
+-- correo). es_mi_entrenador = true marca el entrenador del deportista
+-- que pregunta, para que la app pueda mostrar "Tu entrenador: ...".
+-- Uso: supabase.rpc('lista_entrenadores')
+create function public.lista_entrenadores()
+returns table (codigo uuid, nombre text, especialidad text, es_mi_entrenador boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select e.codigo, e.nombre, e.especialidad,
+         coalesce(e.dni_entrenador = privado.mi_entrenador(), false)
+  from public.entrenadores e
+  order by e.nombre;
+$$;
+
+-- El deportista que ha iniciado sesión elige (o cambia) su entrenador
+-- usando el código que le ha dado lista_entrenadores().
+-- Uso: supabase.rpc('elegir_entrenador', { p_codigo: '...' })
+create function public.elegir_entrenador(p_codigo uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_dni_entrenador text;
+begin
+  select dni_entrenador into v_dni_entrenador
+  from public.entrenadores where codigo = p_codigo;
+
+  if v_dni_entrenador is null then
+    raise exception 'No existe ningún entrenador con ese código';
+  end if;
+
+  update public.deportistas
+  set dni_entrenador = v_dni_entrenador
+  where usuario_id = (select auth.uid());
+
+  if not found then
+    raise exception 'Primero tienes que crear tu ficha de deportista';
+  end if;
+end;
+$$;
+
+-- Por defecto cualquiera podría ejecutarlas; solo los usuarios con
+-- sesión iniciada pueden.
+revoke all on function public.lista_entrenadores() from public, anon;
+revoke all on function public.elegir_entrenador(uuid) from public, anon;
+grant execute on function public.lista_entrenadores() to authenticated;
+grant execute on function public.elegir_entrenador(uuid) to authenticated;

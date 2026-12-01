@@ -59,6 +59,9 @@ Ideas clave:
   foránea compuesta).
 - Alta de usuarios: entrenadores y deportistas se registran ellos mismos.
   El deportista, al darse de alta, elige a su entrenador de la lista.
+  De los entrenadores solo se publica nombre y especialidad: la app usa
+  `supabase.rpc('lista_entrenadores')` y
+  `supabase.rpc('elegir_entrenador', { p_codigo })`, nunca el DNI ni el correo.
 - Seguridad: RLS activado en todas las tablas (`002_seguridad.sql`). Un
   entrenador solo ve a sus deportistas; un deportista solo ve lo suyo; sin
   iniciar sesión no se ve nada.

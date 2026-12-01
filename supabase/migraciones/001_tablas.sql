@@ -24,6 +24,9 @@ create table public.entrenadores (
                  references auth.users (id) on delete set null,
                  -- Enlace con la cuenta de Supabase Auth (para RLS).
                  -- No aparece en el diagrama: se añade para el login.
+  codigo         uuid not null unique default gen_random_uuid(),
+                 -- Código público aleatorio. Sirve para que el deportista
+                 -- elija entrenador sin ver su DNI. No está en el diagrama.
   nombre         text not null,
   correo         text not null unique,
   especialidad   text
