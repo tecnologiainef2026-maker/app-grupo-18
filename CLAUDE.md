@@ -26,7 +26,7 @@ registro**:
   Plan por fases: **1** aspecto y organización (hecha) · **2** FC umbral,
   carga hrTSS, % de esfuerzo, calculadora, notas y comentarios (hecha,
   migración `005`) · **3** tareas compuestas y archivo del reloj (GPX/TCX)
-  con análisis.
+  con análisis (hecha, migración `006`).
 - **Frontend:** página estática con HTML, CSS y JavaScript "a mano", **sin
   paso de compilación** (nada de npm build, React, Vite…). Los ficheros que se
   publican están en `public/`:
@@ -51,10 +51,19 @@ registro**:
     elige el test de referencia (FTP en ciclismo; si no, el test de velocidad
     de distancia/duración más parecida) y calcula vatios o ritmo. Gráfica de
     carga semanal (8 semanas) y tabla de referencias / calculadora.
+  - `public/js/reloj.js`: lee el archivo del reloj (GPX o TCX) **en el
+    navegador** y lo resume en ≤ 480 puntos `{ n, t, d, fc, pot, alt }`, que
+    se guardan en `sesiones_realizadas.traza`. También estadísticas por
+    tramo, velocidad suavizada y vueltas de 1 km (5 km en ciclismo).
+  - `public/js/analisis.js`: gráficas del detalle de sesión: **estructura
+    prevista** (barras por serie, parte y descanso, coloreadas por % de
+    esfuerzo) y **análisis con el archivo del reloj** (ritmo/potencia, FC y
+    altitud, vueltas por zona respecto al test, resumen y cursor).
   - `public/js/tests.js`: bloque de tests (apuntar con notas, historial, mini
     gráfica, borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
     en segundos.
-  - `public/js/nueva-sesion.js`: formulario "Nueva sesión" (tareas y circuitos).
+  - `public/js/nueva-sesion.js`: formulario "Nueva sesión" (tareas, circuitos
+    y tareas compuestas con "+ Parte"; % de esfuerzo con pista de cálculo).
   - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
     realizado y el entrenador lo ve en solo lectura y puede eliminarla.
   - `public/js/app.js`: arranque, login, registro, ficha, pestañas (van en la
@@ -90,7 +99,7 @@ minúsculas y sin tildes. Detalle completo en `supabase/migraciones/001_tablas.s
 | `sesiones` | `id_sesion` | `deportistas` (N:1), `entrenadores` (N:1) |
 | `sesiones_realizadas` | `id_sesion` (también FK) | `sesiones` (1:1) |
 | `circuitos` | `id_circuito` | `sesiones` (N:1) |
-| `tareas` | `id_tarea` | `sesiones` (N:1), `circuitos` (N:1, opcional). `esfuerzo_pct` y `test_referencia` guardan el % de esfuerzo y el test usado |
+| `tareas` | `id_tarea` | `sesiones` (N:1), `circuitos` (N:1, opcional) y **ella misma** (`id_tarea_padre`, reflexiva 1:N: las partes de una tarea compuesta). `esfuerzo_pct` y `test_referencia` guardan el % de esfuerzo y el test usado |
 | `tareas_distancia`, `tareas_potencia`, `tareas_tiempo`, `tareas_ritmo`, `tareas_frecuencia` | `id_tarea` (también FK) | `tareas` (1:1) |
 | `tareas_realizadas` | `id_tarea` (también FK) | `tareas` (1:1) |
 
@@ -99,6 +108,15 @@ Ideas clave:
 - No hay relaciones N:M: todas son 1:N o 1:1.
 - Columnas de la fase 2 (`005`): `notas` en las 5 tablas de tests y
   `comentario` en `sesiones_realizadas` y `tareas_realizadas`.
+- Fase 3 (`006`): **tareas compuestas** = tareas con `id_tarea_padre`. La
+  padre lleva series y descanso (y su duración por serie = suma de partes);
+  cada parte lleva duración, % de esfuerzo y objetivos (en las tablas
+  `tareas_*` de siempre), con `series` = 1 y sin circuito. Una FK compuesta
+  `(id_tarea_padre, id_sesion)` obliga a que la parte sea de la misma sesión.
+  Solo un nivel (lo controla la app). Lo realizado se registra por tarea
+  padre, no por parte. **`sesiones_realizadas.traza`** (jsonb, < 300 KB)
+  guarda el resumen del archivo del reloj; si existe, la carga hrTSS se
+  calcula con su FC punto a punto.
 - Lo **prescrito** (`sesiones`, `tareas`) y lo **realizado**
   (`sesiones_realizadas`, `tareas_realizadas`) están en tablas separadas.
 - Una tarea siempre pertenece a una sesión. Si además está en un circuito,

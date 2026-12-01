@@ -16,6 +16,8 @@ const estadoSesion = {
   rol: null,          // 'deportista' o 'entrenador'
   dni: null,          // deportista de la sesión
   desdeFicha: false,  // true si se abrió desde la ficha del deportista
+  traza: null,         // archivo del reloj (resumen) de esta sesión
+  trazaCambiada: false, // true si el deportista ha elegido o quitado un archivo
 };
 
 const formularioRealizado = document.getElementById('formulario-realizado');
@@ -51,6 +53,12 @@ async function abrirSesion(idSesion, desdeFicha = false) {
   document.getElementById('sesion-titulo').textContent = 'Cargando…';
   document.getElementById('sesion-prescrita').textContent = '';
   document.getElementById('sesion-etiquetas').replaceChildren();
+  // Vaciar las gráficas de la sesión anterior mientras llegan los datos.
+  for (const id of ['analisis-sesion', 'estructura-prevista']) {
+    const seccion = document.getElementById(id);
+    seccion.hidden = true;
+    seccion.replaceChildren();
+  }
   abrirHoja('vista-sesion');
 
   // Tres consultas separadas (sesión, circuitos y tareas). Entre paréntesis
@@ -65,7 +73,7 @@ async function abrirSesion(idSesion, desdeFicha = false) {
       .select('id_circuito, orden, series')
       .eq('id_sesion', idSesion),
     clienteSupabase.from('tareas')
-      .select('id_tarea, orden, id_circuito, series, duracion_min, descanso_s, zona_entrenamiento, esfuerzo_pct, test_referencia, ' +
+      .select('id_tarea, id_tarea_padre, orden, id_circuito, series, duracion_min, descanso_s, zona_entrenamiento, esfuerzo_pct, test_referencia, ' +
         'tareas_distancia(*), tareas_potencia(*), tareas_tiempo(*), tareas_ritmo(*), ' +
         'tareas_frecuencia(*), tareas_realizadas(*)')
       .eq('id_sesion', idSesion)
@@ -79,10 +87,44 @@ async function abrirSesion(idSesion, desdeFicha = false) {
     return;
   }
 
+  // Las partes de las tareas compuestas se pintan dentro de su tarea.
+  const principales = tareas.data.filter((t) => !t.id_tarea_padre);
+  const partesPorTarea = new Map();
+  for (const parte of tareas.data.filter((t) => t.id_tarea_padre)) {
+    if (!partesPorTarea.has(parte.id_tarea_padre)) partesPorTarea.set(parte.id_tarea_padre, []);
+    partesPorTarea.get(parte.id_tarea_padre).push(parte);
+  }
+
+  const registro = uno(sesion.data.sesiones_realizadas);
   pintarCabecera(sesion.data);
-  pintarTareas(tareas.data, circuitos.data);
-  rellenarResumen(uno(sesion.data.sesiones_realizadas));
-  aplicarModo(rol, uno(sesion.data.sesiones_realizadas));
+  pintarTareas(principales, circuitos.data, partesPorTarea);
+  pintarGraficas(sesion.data, tareas.data, registro);
+  prepararReloj(registro);
+  rellenarResumen(registro);
+  aplicarModo(rol, registro);
+}
+
+// Fase 3: análisis con el archivo del reloj y estructura prevista.
+function pintarGraficas(sesion, tareas, registro) {
+  const deportista = deportistaPorDni(sesion.dni_deportista) || {};
+  const seccionAnalisis = document.getElementById('analisis-sesion');
+  const seccionEstructura = document.getElementById('estructura-prevista');
+
+  seccionAnalisis.hidden = !(registro && registro.traza);
+  if (registro && registro.traza) {
+    // La versión de D.sesiones trae lo necesario para calcular la carga.
+    const resumen = D.sesiones.find((s) => s.id_sesion === sesion.id_sesion) || { ...sesion, tareas };
+    seccionAnalisis.innerHTML = htmlAnalisis(resumen, deportista, registro.traza);
+  }
+
+  const tramos = tramosPrevistos({ tareas });
+  const grafica = graficaEstructura(tramos);
+  seccionEstructura.hidden = !grafica;
+  if (grafica) {
+    const minutos = tramos.reduce((a, t) => a + t.segundos, 0) / 60;
+    seccionEstructura.innerHTML = `<div class="tarjeta-cabeza" style="margin:0"><h3>Estructura prevista</h3>
+        <span class="antetitulo">${esc(formatearMinutos(minutos))} · % de esfuerzo por tramo</span></div>${grafica}`;
+  }
 }
 
 function pintarCabecera(sesion) {
@@ -107,7 +149,7 @@ function pintarCabecera(sesion) {
 
 // Pinta las tareas en orden. Las que comparten circuito van juntas dentro
 // de una caja "Circuito N · X series".
-function pintarTareas(tareas, circuitos) {
+function pintarTareas(tareas, circuitos, partesPorTarea) {
   const circuitoPorId = new Map(circuitos.map((c) => [c.id_circuito, c]));
   let cajaCircuito = null;
   let idCircuitoActual = null;
@@ -124,33 +166,65 @@ function pintarTareas(tareas, circuitos) {
         contenedorTareas.append(cajaCircuito);
       }
     }
-    (cajaCircuito || contenedorTareas).append(crearTarjetaTarea(tarea));
+    (cajaCircuito || contenedorTareas).append(crearTarjetaTarea(tarea, partesPorTarea.get(tarea.id_tarea) || []));
   }
 }
 
-function crearTarjetaTarea(tarea) {
-  const tarjeta = crearElemento('div', undefined, 'bloque tarea');
-  tarjeta.dataset.idTarea = tarea.id_tarea;
-  tarjeta.append(crearElemento('strong', `Tarea ${tarea.orden}`));
-
-  // Lo prescrito, en una línea: "3 series · 4 min · descanso 60 s · zona 3"
-  const prescrito = [];
-  if (tarea.series > 1) prescrito.push(`${tarea.series} series`);
-  if (tarea.duracion_min) prescrito.push(`${String(tarea.duracion_min).replace('.', ',')} min`);
-  if (tarea.descanso_s) prescrito.push(`descanso ${tarea.descanso_s} s`);
-  if (tarea.zona_entrenamiento) prescrito.push(`zona ${tarea.zona_entrenamiento}`);
+// "4 min · zona 3 · 90 % de Contrarreloj 2000 m"
+function textoIntensidad(tarea) {
+  const partes = [];
+  if (tarea.duracion_min) partes.push(`${formatearNumero(tarea.duracion_min)} min`);
+  if (tarea.zona_entrenamiento) partes.push(`zona ${tarea.zona_entrenamiento}`);
   if (tarea.esfuerzo_pct) {
     const test = TEST_POR_TABLA[tarea.test_referencia];
-    prescrito.push(`${formatearNumero(tarea.esfuerzo_pct)} %${test ? ' de ' + test.nombre : ''}`);
+    partes.push(`${formatearNumero(tarea.esfuerzo_pct)} %${test ? ' de ' + test.nombre : ''}`);
   }
-  // ...y en otra, los objetivos: "280 W · 500 m · 4:30 min/km"
+  return partes;
+}
+
+// "280 W · 500 m · 4:30 min/km"
+function textoObjetivos(tarea) {
   const objetivos = [];
   for (const [tabla, formatear] of TIPOS_OBJETIVO) {
     const objetivo = uno(tarea[tabla]);
     if (objetivo) objetivos.push(formatear(objetivo));
   }
+  return objetivos;
+}
+
+function crearTarjetaTarea(tarea, partes = []) {
+  const tarjeta = crearElemento('div', undefined, 'bloque tarea');
+  tarjeta.dataset.idTarea = tarea.id_tarea;
+  tarjeta.append(crearElemento('strong', partes.length
+    ? `Tarea ${tarea.orden} · compuesta (${partes.length} partes)` : `Tarea ${tarea.orden}`));
+
+  // Lo prescrito, en una línea: "3 series · 4 min · descanso 60 s · zona 3"
+  const prescrito = [];
+  if (tarea.series > 1) prescrito.push(`${tarea.series} series`);
+  if (partes.length) {
+    if (tarea.duracion_min) prescrito.push(`${formatearNumero(tarea.duracion_min)} min por serie`);
+  } else {
+    prescrito.push(...textoIntensidad(tarea));
+  }
+  if (tarea.descanso_s) prescrito.push(`descanso ${tarea.descanso_s} s`);
   if (prescrito.length) tarjeta.append(crearElemento('span', prescrito.join(' · '), 'detalle'));
-  if (objetivos.length) tarjeta.append(crearElemento('span', 'Objetivo: ' + objetivos.join(' · '), 'objetivo-tarea'));
+
+  if (partes.length) {
+    // Lista de partes: "1. 4 min · 90 % de ... — 1000 m · 4:32 min/km"
+    const lista = crearElemento('ol', undefined, 'lista-partes');
+    for (const parte of partes) {
+      const item = document.createElement('li');
+      item.append(crearElemento('strong', textoObjetivos(parte).join(' · ') || 'Sin objetivo'));
+      const intensidad = textoIntensidad(parte);
+      if (intensidad.length) item.append(crearElemento('span', ' · ' + intensidad.join(' · ')));
+      lista.append(item);
+    }
+    tarjeta.append(lista);
+  } else {
+    // ...y en otra línea, los objetivos.
+    const objetivos = textoObjetivos(tarea);
+    if (objetivos.length) tarjeta.append(crearElemento('span', 'Objetivo: ' + objetivos.join(' · '), 'objetivo-tarea'));
+  }
 
   // Campos para apuntar lo realizado, rellenos si ya había algo guardado.
   const registro = plantillaRegistroTarea.content.firstElementChild.cloneNode(true);
@@ -191,6 +265,7 @@ function aplicarModo(rol, realizada) {
   }
   document.getElementById('boton-guardar-realizado').hidden = soloLectura;
   document.getElementById('boton-eliminar-sesion').hidden = !soloLectura;
+  document.getElementById('bloque-reloj').hidden = soloLectura;
   document.getElementById('boton-todas-completadas').hidden = soloLectura;
   document.getElementById('ayuda-registro').textContent = soloLectura
     ? 'Debajo de cada tarea está lo que ha apuntado el deportista.'
@@ -239,6 +314,9 @@ formularioRealizado.addEventListener('submit', async (evento) => {
     distancia_km: numeroONulo(datos.get('distancia_km')),
     comentario: valorONulo(datos.get('comentario')),
   };
+  // El archivo del reloj solo se envía si se ha elegido o quitado uno.
+  // (Si no se envía, el "upsert" deja el que hubiera.)
+  if (estadoSesion.trazaCambiada) resumen.traza = estadoSesion.traza;
 
   // Un ritmo mal escrito (p. ej. "4:75") se convierte en NaN.
   const ritmos = [resumen.ritmo_medio, ...filasTareas.map((fila) => fila.ritmo_medio)];
@@ -295,3 +373,73 @@ document.getElementById('boton-eliminar-sesion').addEventListener('click', async
 document.getElementById('volver-sesion').addEventListener('click', () => {
   abrirFichaDeportista(estadoSesion.dni);
 });
+
+
+
+// ---------------------------------------------------------------------
+// Archivo del reloj (fase 3, solo el deportista)
+// El archivo se lee en el navegador (reloj.js) y solo se guarda su
+// resumen, al pulsar "Guardar lo realizado".
+// ---------------------------------------------------------------------
+const campoArchivoReloj = document.getElementById('archivo-reloj');
+const infoReloj = document.getElementById('info-reloj');
+const botonQuitarReloj = document.getElementById('quitar-reloj');
+const TEXTO_AYUDA_RELOJ = infoReloj.textContent;
+
+function prepararReloj(registro) {
+  estadoSesion.traza = (registro && registro.traza) || null;
+  estadoSesion.trazaCambiada = false;
+  campoArchivoReloj.value = '';
+  mostrarInfoReloj();
+}
+
+function mostrarInfoReloj(prefijo = 'Guardado') {
+  const traza = estadoSesion.traza;
+  infoReloj.textContent = traza ? `${prefijo}: ${describirTraza(traza)}` : TEXTO_AYUDA_RELOJ;
+  botonQuitarReloj.hidden = !traza;
+}
+
+campoArchivoReloj.addEventListener('change', async () => {
+  const archivo = campoArchivoReloj.files[0];
+  if (!archivo) return;
+  ocultarMensaje(mensajeRealizado);
+  if (/\.fit$/i.test(archivo.name)) {
+    mostrarMensaje(mensajeRealizado, 'Los archivos .FIT no se pueden leer aquí. Exporta la actividad como GPX o TCX.');
+    campoArchivoReloj.value = '';
+    return;
+  }
+  try {
+    const traza = leerArchivoReloj(await archivo.text(), archivo.name);
+    estadoSesion.traza = traza;
+    estadoSesion.trazaCambiada = true;
+    mostrarInfoReloj('Listo para guardar');
+    rellenarDesdeReloj(traza);
+  } catch (error) {
+    mostrarMensaje(mensajeRealizado, error.message);
+    campoArchivoReloj.value = '';
+  }
+});
+
+botonQuitarReloj.addEventListener('click', () => {
+  estadoSesion.traza = null;
+  estadoSesion.trazaCambiada = true;
+  campoArchivoReloj.value = '';
+  mostrarInfoReloj();
+  avisar('Se quitará el archivo al guardar');
+});
+
+// Rellena el resumen de la sesión con los datos del archivo, pero solo los
+// campos que estén vacíos (lo que haya escrito el deportista se respeta).
+function rellenarDesdeReloj(traza) {
+  const campos = formularioRealizado.elements;
+  const deportista = deportistaPorDni(estadoSesion.dni) || {};
+  const rellenar = (nombre, valor) => { if (valor !== null && campos[nombre].value === '') campos[nombre].value = valor; };
+  const segundos = duracionTraza(traza), metros = distanciaTraza(traza);
+  rellenar('duracion_real_min', Math.round(segundos / 60));
+  if (traza.fc) rellenar('fc_media', Math.round(mediaDe(traza.fc)));
+  if (traza.pot) rellenar('potencia_media_w', Math.round(mediaDe(traza.pot)));
+  if (metros) {
+    rellenar('distancia_km', Math.round(metros / 10) / 100);
+    if (claveDeporte(deportista.deporte) !== 'ciclismo') rellenar('ritmo_medio', formatearMinSeg((segundos / metros) * 1000));
+  }
+}

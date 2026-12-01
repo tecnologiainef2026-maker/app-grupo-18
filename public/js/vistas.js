@@ -63,7 +63,7 @@ function filaSesion(sesion) {
   if (rpe !== null && rpe !== undefined) {
     datos.push(`<span class="etiqueta-color ${colorRpe(rpe)}">RPE ${esc(rpe)}</span>`);
   }
-  const numeroTareas = (sesion.tareas || []).length;
+  const numeroTareas = tareasPrincipales(sesion).length;   // las partes no cuentan aparte
   datos.push(`<span class="etiqueta">${numeroTareas} ${numeroTareas === 1 ? 'tarea' : 'tareas'}</span>`);
   datos.push(etiquetaCarga(sesion));   // "62 TSS" o "≈ 55 TSS" (carga.js)
   datos.push(etiquetaEstado(sesion));

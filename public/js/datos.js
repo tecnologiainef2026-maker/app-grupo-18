@@ -36,8 +36,8 @@ async function cargarDatos() {
     // para el estado y para calcular la carga (carga.js).
     clienteSupabase.from('sesiones')
       .select('id_sesion, dni_deportista, fecha, hora, duracion_min, objetivo, rpe_previsto, ' +
-        'sesiones_realizadas(duracion_real_min, rpe_real, fc_media), ' +
-        'tareas(id_tarea, series, duracion_min, descanso_s, esfuerzo_pct, test_referencia, ' +
+        'sesiones_realizadas(duracion_real_min, rpe_real, fc_media, traza), ' +
+        'tareas(id_tarea, id_tarea_padre, orden, series, duracion_min, descanso_s, esfuerzo_pct, test_referencia, ' +
         'tareas_realizadas(estado, duracion_real_min, fc_media))')
       .order('fecha', { ascending: false })
       .order('hora', { ascending: false }),
@@ -79,6 +79,18 @@ function numeroTestsHechos(dni) {
   return TIPOS_TEST.filter((tipo) => testsDe(dni, tipo.tabla).length > 0).length;
 }
 
+// Tareas "principales" (no las partes de una tarea compuesta), en orden.
+function tareasPrincipales(sesion) {
+  return (sesion.tareas || []).filter((t) => !t.id_tarea_padre)
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+}
+
+// Partes de una tarea compuesta, en orden.
+function partesDe(sesion, idTarea) {
+  return (sesion.tareas || []).filter((t) => t.id_tarea_padre === idTarea)
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+}
+
 function registroDe(sesion) {
   return uno(sesion.sesiones_realizadas);
 }
@@ -92,7 +104,7 @@ function cumplimiento(sesion) {
 
 // ¿Alguna tarea registrada como parcial, no realizada o pendiente?
 function tieneTareasIncompletas(sesion) {
-  return (sesion.tareas || []).some((tarea) => {
+  return tareasPrincipales(sesion).some((tarea) => {
     const registro = uno(tarea.tareas_realizadas);
     return registro && registro.estado !== 'completada';
   });

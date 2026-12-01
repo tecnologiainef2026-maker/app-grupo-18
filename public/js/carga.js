@@ -144,8 +144,18 @@ function cargaReal(sesion) {
   const registro = registroDe(sesion);
   if (!registro || !tieneUmbral(deportista)) return null;
 
+  // Con el archivo del reloj se suma punto a punto (cada pocos segundos).
+  const traza = registro.traza;
+  if (traza && traza.fc && traza.t && traza.t.length > 1) {
+    let suma = 0;
+    for (let i = 1; i < traza.t.length; i++) {
+      suma += ((traza.t[i] - traza.t[i - 1]) / 3600) * hrIF((traza.fc[i] + traza.fc[i - 1]) / 2, deportista) ** 2 * 100;
+    }
+    return suma;
+  }
+
   // Tramos: uno por tarea registrada (minutos reales y FC media).
-  let tramos = (sesion.tareas || []).map((tarea) => {
+  let tramos = tareasPrincipales(sesion).map((tarea) => {
     const r = uno(tarea.tareas_realizadas);
     if (!r) return null;
     return { minutos: r.estado === 'no_realizada' ? 0 : Number(r.duracion_real_min) || 0, fc: Number(r.fc_media) || null };
@@ -184,17 +194,18 @@ function cargaEstimada(sesion) {
     ? (deportista.fc_maxima - deportista.fc_reposo) / (deportista.fc_umbral - deportista.fc_reposo) : 1.15;
   const ifRpe = Math.min(tope, 0.45 + 0.06 * (sesion.rpe_previsto ?? 5));
 
+  // Se recorren los tramos previstos (series, partes y descansos).
   let suma = 0, minutosTareas = 0, conPorcentaje = false;
-  for (const tarea of sesion.tareas || []) {
-    if (!(tarea.duracion_min > 0)) continue;
-    const series = Math.max(1, tarea.series || 1);
-    const trabajo = series * tarea.duracion_min;
-    const descanso = (series - 1) * (tarea.descanso_s || 0) / 60;
-    const relativa = intensidadRelativa(tarea.test_referencia, tarea.esfuerzo_pct, deportista);
-    if (relativa !== null) conPorcentaje = true;
-    suma += (trabajo / 60) * Math.min(tope, relativa ?? ifRpe) ** 2 * 100;
-    suma += (descanso / 60) * IF_DESCANSO ** 2 * 100;
-    minutosTareas += trabajo + descanso;
+  for (const tramo of tramosPrevistos(sesion)) {
+    const minutos = tramo.segundos / 60;
+    let intensidad = IF_DESCANSO;
+    if (tramo.tipo === 'trabajo') {
+      const relativa = intensidadRelativa(tramo.test_referencia, tramo.pct, deportista);
+      if (relativa !== null) conPorcentaje = true;
+      intensidad = Math.min(tope, relativa ?? ifRpe);
+    }
+    suma += (minutos / 60) * intensidad ** 2 * 100;
+    minutosTareas += minutos;
   }
   // Minutos de la sesión que no cubren las tareas: al ritmo del RPE previsto.
   const resto = (sesion.duracion_min || 0) - minutosTareas;
@@ -311,4 +322,34 @@ function tablaReferencias(deportista, pct) {
 // Zona de color según el %: <70 suave ... >105 máximo.
 function zonaDePct(pct) {
   return pct < 70 ? 1 : pct < 85 ? 2 : pct < 95 ? 3 : pct <= 105 ? 4 : 5;
+}
+
+
+// ---------------------------------------------------------------------
+// Tramos previstos de una sesión (para la carga estimada y la gráfica
+// "Estructura prevista"): cada serie de cada tarea, sus partes si es
+// compuesta, y los descansos entre series.
+//   [{ tipo: 'trabajo' | 'descanso', segundos, pct, test_referencia, etiqueta }]
+// ---------------------------------------------------------------------
+function tramosPrevistos(sesion) {
+  const tramos = [];
+  for (const tarea of tareasPrincipales(sesion)) {
+    const partes = partesDe(sesion, tarea.id_tarea);
+    const piezas = partes.length ? partes : [tarea];
+    const series = Math.max(1, tarea.series || 1);
+    for (let i = 0; i < series; i++) {
+      piezas.forEach((pieza, j) => {
+        if (!(pieza.duracion_min > 0)) return;
+        tramos.push({
+          tipo: 'trabajo', segundos: pieza.duracion_min * 60,
+          pct: pieza.esfuerzo_pct || null, test_referencia: pieza.test_referencia || null,
+          etiqueta: `Tarea ${tarea.orden}` + (series > 1 ? ` · serie ${i + 1}/${series}` : '') + (partes.length ? ` · parte ${j + 1}` : ''),
+        });
+      });
+      if (i < series - 1 && tarea.descanso_s > 0) {
+        tramos.push({ tipo: 'descanso', segundos: tarea.descanso_s, pct: null, etiqueta: `Descanso (tarea ${tarea.orden})` });
+      }
+    }
+  }
+  return tramos;
 }

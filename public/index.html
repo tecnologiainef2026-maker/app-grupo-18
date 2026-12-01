@@ -316,7 +316,22 @@
           <div id="sesion-etiquetas" class="fila-acciones"></div>
         </div>
 
+        <!-- Fase 3: gráficas (las pinta analisis.js) -->
+        <div id="analisis-sesion" class="seccion-hoja" hidden></div>
+        <div id="estructura-prevista" class="seccion-hoja" hidden></div>
+
         <form id="formulario-realizado">
+          <!-- Archivo del reloj (solo el deportista) -->
+          <div id="bloque-reloj" class="selector-reloj">
+            <label>Archivo del reloj <small>(opcional · GPX o TCX)</small>
+              <input type="file" id="archivo-reloj" accept=".gpx,.tcx,application/gpx+xml,application/vnd.garmin.tcx+xml,application/xml,text/xml">
+            </label>
+            <div class="fila-acciones">
+              <small id="info-reloj" class="detalle">Expórtalo desde Garmin Connect, Strava, Polar, Coros o Suunto. Con él se dibujan el ritmo, la FC y la altitud, y se rellenan los datos que dejes vacíos.</small>
+              <button type="button" id="quitar-reloj" class="boton-secundario boton-pequeno boton-peligro" hidden>Quitar archivo</button>
+            </div>
+          </div>
+
           <div class="encabezado-seccion">
             <h3>Tareas</h3>
             <button type="button" id="boton-todas-completadas" class="boton-secundario boton-pequeno">
@@ -365,9 +380,61 @@
       </div>
       <div class="rejilla">
         <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
+        <label>Descanso <small>(s, entre series)</small> <input type="number" data-campo="descanso_s" min="0"></label>
+        <label class="solo-simple">Duración <small>(min por serie)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
+        <label class="solo-simple">% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 85"></label>
+        <label class="solo-simple">Zona
+          <select data-campo="zona_entrenamiento">
+            <option value="">—</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option>
+          </select>
+        </label>
+      </div>
+      <div class="solo-simple objetivos-tarea">
+        <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
+        <div class="rejilla">
+          <label>Distancia
+            <span class="con-unidad">
+              <input type="number" data-campo="distancia" min="0.01" step="any">
+              <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
+            </span>
+          </label>
+          <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
+          <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
+          <label>Ritmo
+            <span class="con-unidad">
+              <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
+              <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
+            </span>
+          </label>
+          <label>Frecuencia
+            <span class="con-unidad">
+              <input type="number" data-campo="frecuencia" min="1" step="any">
+              <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
+            </span>
+          </label>
+        </div>
+        <p class="pista-esfuerzo" hidden></p>
+      </div>
+      <!-- Tarea compuesta: cada serie se compone de estas partes, en orden -->
+      <p class="ayuda solo-compuesta">Cada serie se compone de estas partes, en orden:</p>
+      <div class="partes-tarea"></div>
+      <p class="ayuda resumen-partes solo-compuesta"></p>
+      <div><button type="button" class="boton-secundario boton-pequeno boton-anadir-parte">+ Parte (tarea compuesta)</button></div>
+    </fieldset>
+  </template>
+
+  <!-- Una parte de una tarea compuesta (p. ej. "1000 m al 90 %") -->
+  <template id="plantilla-parte">
+    <fieldset class="bloque parte">
+      <div class="bloque-cabecera">
+        <legend class="titulo-parte">Parte</legend>
+        <button type="button" class="boton-quitar" title="Quitar parte">✕</button>
+      </div>
+      <div class="rejilla">
         <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
-        <label>Descanso <small>(s)</small> <input type="number" data-campo="descanso_s" min="0"></label>
-        <label>% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 85"></label>
+        <label>% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 90"></label>
         <label>Zona
           <select data-campo="zona_entrenamiento">
             <option value="">—</option>
@@ -376,12 +443,11 @@
           </select>
         </label>
       </div>
-      <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
       <div class="rejilla">
         <label>Distancia
           <span class="con-unidad">
             <input type="number" data-campo="distancia" min="0.01" step="any">
-            <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
+            <select data-campo="unidad_distancia"><option>m</option><option>km</option></select>
           </span>
         </label>
         <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
@@ -465,6 +531,8 @@
   <script src="/js/datos.js"></script>
   <script src="/js/tests.js"></script>
   <script src="/js/carga.js"></script>
+  <script src="/js/reloj.js"></script>
+  <script src="/js/analisis.js"></script>
   <script src="/js/sesion.js"></script>
   <script src="/js/nueva-sesion.js"></script>
   <script src="/js/vistas.js"></script>

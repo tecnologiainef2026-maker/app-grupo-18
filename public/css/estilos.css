@@ -651,3 +651,58 @@ textarea { resize: vertical; min-height: 60px; }
 .pista-esfuerzo.error { border-left-color: var(--mal); color: var(--mal); }
 .nota-test { display: block; font-size: 11.5px; color: var(--texto-suave); font-style: italic; }
 .comentario-registro { font-style: italic; color: var(--texto-suave); }
+
+/* ===================== Fase 3: tareas compuestas y reloj ===================== */
+/* Una tarea compuesta esconde sus campos "simples": los lleva cada parte. */
+.tarea.compuesta .solo-simple { display: none; }
+.tarea:not(.compuesta) .solo-compuesta { display: none; }
+.partes-tarea { display: flex; flex-direction: column; gap: 10px; }
+.partes-tarea:empty { display: none; }
+.bloque.parte { border-left: 3px solid var(--acento); background: var(--superficie-2); padding: 10px 12px 12px; }
+.bloque.parte .bloque-cabecera legend { font-size: 12.5px; }
+.lista-partes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 3px; font-size: 13px; }
+.lista-partes li span { color: var(--texto-suave); }
+
+/* Selector del archivo del reloj */
+.selector-reloj { display: grid; gap: 6px; padding: 12px; border: 1.5px dashed var(--borde); border-radius: 8px; }
+.selector-reloj input[type=file] { padding: 6px; }
+
+/* Gráficas del análisis */
+.grafica-analisis { width: 100%; height: auto; display: block; touch-action: pan-y; }
+#grafica-analisis { cursor: crosshair; }
+.grafica-analisis text { fill: var(--texto-suave); font: 10.5px var(--fuente); }
+.grafica-analisis .rejilla-grafica { stroke: var(--borde); stroke-width: 1; }
+.grafica-analisis .linea { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.linea-principal { stroke: var(--acento); } .area-principal { fill: var(--acento); opacity: .16; }
+.linea-fc { stroke: var(--mal); } .area-fc { fill: var(--mal); opacity: .12; }
+.linea-alt { stroke: var(--texto-suave); } .area-alt { fill: var(--texto-suave); opacity: .2; }
+.grafica-analisis .banda { opacity: .14; }
+.grafica-analisis .banda.activa { opacity: .34; }
+.grafica-analisis .cursor { stroke: var(--texto); stroke-width: 1; opacity: .6; }
+.relleno-zona-0 { fill: var(--texto-suave); } .relleno-sin-pct { fill: var(--texto-suave); opacity: .35; }
+.relleno-zona-1 { fill: #7C9CC4; } .relleno-zona-2 { fill: #3F8F6B; } .relleno-zona-3 { fill: #C9A227; }
+.relleno-zona-4 { fill: #D9762B; } .relleno-zona-5 { fill: #C23B32; }
+.lectura-analisis { display: flex; gap: 2px 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--texto-suave); min-height: 20px; }
+.lectura-analisis b { color: var(--texto); font-weight: 500; }
+
+/* Tira de vueltas */
+.vueltas { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+.vuelta {
+  flex: 1 0 84px;
+  display: grid;
+  gap: 1px;
+  text-align: center;
+  padding: 6px 5px 5px;
+  border-radius: 7px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--texto-suave);
+  font-size: 12px;
+}
+.vuelta.activa { background: var(--acento-suave); }
+.vuelta b { font-weight: 600; font-size: 13.5px; }
+.etiqueta-vuelta { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); white-space: nowrap; }
+.valor-vuelta { color: var(--acento); font-weight: 500; }
+.zona-vuelta { color: var(--texto-suave); font-size: 11px; }
+.borde-zona-1 { border-top-color: #7C9CC4; } .borde-zona-2 { border-top-color: #3F8F6B; } .borde-zona-3 { border-top-color: #C9A227; }
+.borde-zona-4 { border-top-color: #D9762B; } .borde-zona-5 { border-top-color: #C23B32; }

@@ -17,6 +17,7 @@ const formularioSesion = document.getElementById('formulario-sesion');
 const contenedorBloques = document.getElementById('bloques');
 const plantillaTarea = document.getElementById('plantilla-tarea');
 const plantillaCircuito = document.getElementById('plantilla-circuito');
+const plantillaParte = document.getElementById('plantilla-parte');
 const mensajeSesion = document.getElementById('mensaje-sesion');
 
 // Se puede abrir desde la ficha de un deportista (ya elegido) o desde
@@ -54,12 +55,57 @@ document.getElementById('volver-nueva-sesion').addEventListener('click', () => {
 // Añade una tarea dentro de "contenedor" (la sesión o un circuito).
 function anadirTarea(contenedor) {
   const tarea = plantillaTarea.content.firstElementChild.cloneNode(true);
-  tarea.querySelector('.boton-quitar').addEventListener('click', () => {
+  // OJO: ":scope >" para coger el botón de la tarea y no el de una parte.
+  tarea.querySelector(':scope > .bloque-cabecera .boton-quitar').addEventListener('click', () => {
     tarea.remove();
     renumerarBloques();
   });
+  tarea.querySelector('.boton-anadir-parte').addEventListener('click', () => {
+    // La primera vez se añaden dos partes (una tarea compuesta de una sola
+    // parte no tiene sentido); después, de una en una.
+    const primeraVez = !tarea.classList.contains('compuesta');
+    anadirParte(tarea);
+    if (primeraVez) anadirParte(tarea);
+  });
   contenedor.append(tarea);
   renumerarBloques();
+}
+
+// ---------------------------------------------------------------------
+// Tareas compuestas (fase 3): una tarea cuyas series se componen de
+// varias partes, p. ej. 4 × [1000 m al 90 % + 2 min al 60 %].
+// En la base de datos cada parte es otra tarea con id_tarea_padre.
+// ---------------------------------------------------------------------
+function anadirParte(tarea) {
+  const parte = plantillaParte.content.firstElementChild.cloneNode(true);
+  parte.querySelector('.boton-quitar').addEventListener('click', () => {
+    parte.remove();
+    // Sin partes, la tarea vuelve a ser simple.
+    if (!tarea.querySelector('.parte')) tarea.classList.remove('compuesta');
+    renumerarBloques();
+    actualizarResumenPartes(tarea);
+  });
+  tarea.classList.add('compuesta');
+  tarea.querySelector('.partes-tarea').append(parte);
+  renumerarBloques();
+  actualizarResumenPartes(tarea);
+}
+
+// "Cada serie: 6 min · total con 4 series y descansos: 28,5 min"
+function actualizarResumenPartes(tarea) {
+  const resumen = tarea.querySelector('.resumen-partes');
+  const duraciones = [...tarea.querySelectorAll('.parte')].map((p) => numeroONulo(leerCampo(p, 'duracion_min')));
+  if (!duraciones.length) { resumen.textContent = ''; return; }
+  if (duraciones.some((d) => d === null)) {
+    resumen.textContent = 'Pon la duración de cada parte para calcular la duración de la tarea.';
+    return;
+  }
+  const porSerie = duraciones.reduce((a, d) => a + d, 0);
+  const series = numeroONulo(leerCampo(tarea, 'series')) || 1;
+  const descanso = numeroONulo(leerCampo(tarea, 'descanso_s')) || 0;
+  const total = series * porSerie + (series - 1) * descanso / 60;
+  resumen.textContent = `Cada serie: ${formatearNumero(Math.round(porSerie * 10) / 10)} min · ` +
+    `total con ${series} ${series === 1 ? 'serie' : 'series'}${descanso ? ' y descansos' : ''}: ${formatearNumero(Math.round(total * 10) / 10)} min`;
 }
 
 function anadirCircuito() {
@@ -85,6 +131,10 @@ function renumerarBloques() {
     .forEach((titulo, i) => { titulo.textContent = `Tarea ${i + 1}`; });
   formularioSesion.querySelectorAll('.titulo-circuito')
     .forEach((titulo, i) => { titulo.textContent = `Circuito ${i + 1}`; });
+  // Las partes se numeran dentro de su tarea: Parte 1, Parte 2...
+  formularioSesion.querySelectorAll('.tarea').forEach((tarea) => {
+    tarea.querySelectorAll('.titulo-parte').forEach((titulo, i) => { titulo.textContent = `Parte ${i + 1}`; });
+  });
 }
 
 
@@ -148,31 +198,57 @@ function actualizarPista(bloque) {
     `${calculo.resultado.texto}. Elegido porque ${calculo.motivo}. ${destino}`;
 }
 
-// Cualquier cambio en una tarea (o de deportista) recalcula las pistas.
-formularioSesion.addEventListener('input', (evento) => {
-  const bloque = evento.target.closest('.tarea');
-  if (bloque) actualizarPista(bloque);
-});
-formularioSesion.addEventListener('change', (evento) => {
+// Cualquier cambio en una tarea o parte (o de deportista) recalcula las
+// pistas del % de esfuerzo y el resumen de duración de las compuestas.
+function alCambiarCampo(evento) {
   if (evento.target.name === 'dni_deportista') {
-    formularioSesion.querySelectorAll('.tarea').forEach(actualizarPista);
+    formularioSesion.querySelectorAll('.tarea:not(.compuesta), .parte').forEach(actualizarPista);
     return;
   }
-  const bloque = evento.target.closest('.tarea');
+  const bloque = evento.target.closest('.parte') || evento.target.closest('.tarea');
   if (bloque) actualizarPista(bloque);
-});
+  const tarea = evento.target.closest('.tarea');
+  if (tarea && tarea.classList.contains('compuesta')) actualizarResumenPartes(tarea);
+}
+formularioSesion.addEventListener('input', alCambiarCampo);
+formularioSesion.addEventListener('change', alCambiarCampo);
 
 // Convierte una tarea del formulario en los datos para la base de datos.
+// Si es compuesta, sus objetivos van en las partes ("partes": [...]) y su
+// duración es la suma de las partes.
 function leerTarea(bloque) {
+  const comun = {
+    series: numeroONulo(leerCampo(bloque, 'series')) || 1,
+    descanso_s: numeroONulo(leerCampo(bloque, 'descanso_s')),
+  };
+  if (!bloque.classList.contains('compuesta')) {
+    const unidad = leerUnidad(bloque);
+    return { ...unidad, tarea: { ...comun, ...unidad.tarea } };
+  }
+  const partes = [...bloque.querySelectorAll('.parte')].map(leerUnidad);
+  const duraciones = partes.map((p) => p.tarea.duracion_min);
+  return {
+    errorEsfuerzo: partes.map((p) => p.errorEsfuerzo).find(Boolean),
+    tarea: {
+      ...comun,
+      duracion_min: duraciones.every((d) => d > 0) ? duraciones.reduce((a, d) => a + d, 0) : null,
+      zona_entrenamiento: null, esfuerzo_pct: null, test_referencia: null,
+    },
+    objetivos: {},
+    partes,
+  };
+}
+
+// Lee duración, zona, % de esfuerzo y objetivos de una tarea simple o de
+// una parte de una compuesta.
+function leerUnidad(bloque) {
   const ritmo = leerRitmo(leerCampo(bloque, 'ritmo'));
   const calculo = calcularEsfuerzo(bloque);
   const conEsfuerzo = calculo && !calculo.error;
   const datos = {
     errorEsfuerzo: calculo && calculo.error,
     tarea: {
-      series: numeroONulo(leerCampo(bloque, 'series')) || 1,
       duracion_min: numeroONulo(leerCampo(bloque, 'duracion_min')),
-      descanso_s: numeroONulo(leerCampo(bloque, 'descanso_s')),
       zona_entrenamiento: numeroONulo(leerCampo(bloque, 'zona_entrenamiento')),
       esfuerzo_pct: conEsfuerzo ? calculo.pct : null,
       test_referencia: conEsfuerzo ? calculo.test.tabla : null,
@@ -238,7 +314,9 @@ formularioSesion.addEventListener('submit', async (evento) => {
     mostrarMensaje(mensajeSesion, 'Hay un circuito sin tareas: añádele alguna o quítalo.');
     return;
   }
-  const todas = pasos.flatMap((paso) => (paso.tipo === 'circuito' ? paso.tareas : [paso.datos]));
+  const tareasLeidas = pasos.flatMap((paso) => (paso.tipo === 'circuito' ? paso.tareas : [paso.datos]));
+  // Las comprobaciones miran también dentro de las partes.
+  const todas = tareasLeidas.flatMap((t) => [t, ...(t.partes || [])]);
   const conError = todas.find((t) => t.errorEsfuerzo);
   if (conError) {
     mostrarMensaje(mensajeSesion, conError.errorEsfuerzo);
@@ -314,11 +392,12 @@ async function guardarSesion(pasos) {
 }
 
 // 3. Una tarea y sus objetivos. Lanza (throw) el error si algo falla.
-async function guardarTarea(idSesion, idCircuito, orden, { tarea, objetivos }) {
+async function guardarTarea(idSesion, idCircuito, orden, { tarea, objetivos, partes }, idPadre = null) {
   const resultado = await clienteSupabase.from('tareas').insert({
     ...tarea,
     id_sesion: idSesion,
     id_circuito: idCircuito,
+    id_tarea_padre: idPadre,
     orden,
   }).select('id_tarea').single();
   if (resultado.error) throw resultado.error;
@@ -328,5 +407,12 @@ async function guardarTarea(idSesion, idCircuito, orden, { tarea, objetivos }) {
     const { error } = await clienteSupabase.from(tabla)
       .insert({ id_tarea: resultado.data.id_tarea, ...valores });
     if (error) throw error;
+  }
+
+  // 4. Las partes de una tarea compuesta: tareas con id_tarea_padre = esta.
+  //    Se numeran 1, 2, 3... dentro de su tarea y no van en ningún circuito
+  //    (el circuito ya lo lleva la tarea padre).
+  for (const [i, parte] of (partes || []).entries()) {
+    await guardarTarea(idSesion, null, i + 1, { ...parte, tarea: { ...parte.tarea, series: 1 } }, resultado.data.id_tarea);
   }
 }
