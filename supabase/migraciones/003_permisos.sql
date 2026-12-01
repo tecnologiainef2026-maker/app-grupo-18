@@ -11,6 +11,8 @@
 -- capa 1 automáticamente a las tablas creadas con SQL.
 --
 -- Al rol "anon" (sin iniciar sesión) NO se le da ningún permiso.
+--
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-01.
 -- =====================================================================
 
 grant select, insert, update, delete on
