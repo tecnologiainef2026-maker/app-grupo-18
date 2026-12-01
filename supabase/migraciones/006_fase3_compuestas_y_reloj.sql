@@ -8,7 +8,7 @@
 -- (las partes también lo tienen) y las de "sesiones_realizadas" en
 -- id_sesion, así que cubren las columnas nuevas.
 --
--- PENDIENTE DE APROBACIÓN: este fichero NO se ha aplicado a Supabase.
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-01 (aprobado por el grupo).
 -- =====================================================================
 
 
