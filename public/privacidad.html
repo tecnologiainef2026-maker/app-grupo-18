@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacidad NEXØ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Política de privacidad de NEXØ (diseño del artefacto del grupo).
+   IMPORTANTE: si cambiáis el texto de la política, cambiad también la fecha
+   de "Última actualización" y VERSION_POLITICA en js/utilidades.js, para
+   que la app pida aceptarla otra vez. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161e);--ink:light-dark(#132030,#e4eaf2);--muted:light-dark(#566475,#9aa8b8);--line:light-dark(#dde3ea,#2a3646);--acc:light-dark(#1c56c9,#7ea6ff);--soft:light-dark(#eef3fc,#18243a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 72px}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:26px;margin:40px 0 10px;padding-top:6px}
+p,ul{margin:0 0 12px}
+ul{padding-left:1.2em}
+li{margin-bottom:6px}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.brand{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.04em;color:var(--muted)}
+.brand a{color:inherit}
+.lang{display:flex;gap:4px}
+.lang button{font:600 14px "IBM Plex Sans",sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{color:var(--muted);font-size:15px;margin:10px 0 24px}
+.sum{background:var(--soft);border-radius:12px;padding:20px 22px;margin:0 0 8px}
+.sum strong{display:block;font:700 20px "Barlow Condensed",sans-serif;margin-bottom:8px}
+.sum ul{margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;margin:22px 0 0;padding:0;list-style:none}
+.toc li{margin:0}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 18px;margin:0 0 12px}
+dt{font-weight:600}dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+.mail{font-weight:600;user-select:all;overflow-wrap:anywhere}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <span class="brand"><a href="/">← Volver a NEXØ</a> · Registro de entrenamiento</span>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button id="b-es" data-l="es" aria-pressed="true">Español</button>
+      <button id="b-en" data-l="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+
+  <article id="es" lang="es">
+    <h1>Política de privacidad</h1>
+    <p class="meta">Última actualización: 2 de diciembre de 2026</p>
+    <div class="sum">
+      <strong>En resumen</strong>
+      <ul>
+        <li>NEXØ es un proyecto educativo y sin ánimo de lucro de estudiantes de la Facultade de Ciencias do Deporte e a Educación Física (CCAFyD) de la Universidade da Coruña.</li>
+        <li>Solo usamos tus datos para planificar y seguir tu entrenamiento.</li>
+        <li>Cada deportista ve únicamente sus propios datos; también los ve el entrenador que él o ella elige.</li>
+        <li>No vendemos tus datos, no hay publicidad y no se usan para entrenar modelos de inteligencia artificial.</li>
+        <li>Puedes corregir tu ficha cuando quieras y pedir que borremos tus datos.</li>
+      </ul>
+    </div>
+    <ul class="toc">
+      <li><a href="#es-1">Responsables</a></li><li><a href="#es-2">Datos</a></li><li><a href="#es-3">Finalidad</a></li><li><a href="#es-4">Base legal</a></li><li><a href="#es-5">Quién accede</a></li><li><a href="#es-6">Proveedores</a></li><li><a href="#es-7">Conservación</a></li><li><a href="#es-8">Tus derechos</a></li>
+    </ul>
+
+    <h2 id="es-1">1. Responsables del tratamiento</h2>
+    <dl>
+      <dt>Proyecto</dt><dd>NEXØ – estudiantes CCAFyD UDC</dd>
+      <dt>Responsables</dt><dd>Martín Antelo Caamaño, Gonzalo Aguín Limón y Alvaro Anes Fernandez</dd>
+      <dt>Contacto</dt><dd><span class="mail">tecnologiainef2026@gmail.com</span></dd>
+    </dl>
+
+    <h2 id="es-2">2. Qué datos tratamos</h2>
+    <ul>
+      <li><b>Cuenta:</b> tu correo electrónico y tu contraseña. La contraseña se guarda cifrada y nadie del proyecto puede verla.</li>
+      <li><b>Ficha del deportista:</b> nombre, DNI, foto (opcional), fecha de nacimiento, deporte, frecuencia cardiaca máxima, umbral y en reposo, y el entrenador que elijas.</li>
+      <li><b>Ficha del entrenador:</b> nombre, DNI, correo y especialidad. El DNI y el correo solo los ve el propio entrenador; los deportistas solo ven su nombre y su especialidad.</li>
+      <li><b>Entrenamiento:</b> sesiones y tareas planificadas, resultados de tests de rendimiento (FTP, VO₂ máx, contrarrelojes, sprint) con sus notas, esfuerzo percibido (RPE), lo realizado en cada sesión (duración, frecuencia cardiaca, ritmo, potencia, distancia) y los comentarios que escribas.</li>
+      <li><b>Archivo del reloj</b>, solo si lo subes (GPX o TCX): el archivo se lee en tu navegador y solo guardamos un resumen de unos 480 puntos con tiempo, distancia, frecuencia cardiaca, potencia y altitud. <b>No guardamos el recorrido GPS</b> (las coordenadas) ni el archivo original.</li>
+      <li><b>Consentimiento:</b> la versión de esta política que aceptaste y la fecha en que lo hiciste.</li>
+    </ul>
+    <p>La frecuencia cardiaca y otros datos fisiológicos se consideran datos relativos a la salud según el RGPD.</p>
+    <p>En tu navegador se guarda además si prefieres el modo claro u oscuro; ese dato no se envía a ningún sitio.</p>
+
+    <h2 id="es-3">3. Para qué los usamos</h2>
+    <ul>
+      <li>Planificar sesiones y calcular las intensidades a partir de tus tests.</li>
+      <li>Registrar lo que has hecho y compararlo con lo planificado.</li>
+      <li>Calcular tu carga de entrenamiento y mostrar su evolución.</li>
+    </ul>
+    <p>No usamos tus datos para publicidad, no los vendemos ni los cedemos, no elaboramos perfiles comerciales y no los usamos para entrenar modelos de inteligencia artificial.</p>
+
+    <h2 id="es-4">4. Base legal</h2>
+    <p>Tratamos tus datos con tu consentimiento (art. 6.1.a del RGPD) y, para los datos de salud, con tu consentimiento explícito (art. 9.2.a del RGPD), que das al darte de alta marcando la casilla correspondiente. Guardamos la fecha y la versión de la política que aceptaste. Puedes retirarlo en cualquier momento escribiéndonos; eso no afecta a lo tratado antes de retirarlo.</p>
+
+    <h2 id="es-5">5. Quién puede ver tus datos</h2>
+    <p>Tú y el entrenador que hayas elegido en tu ficha. Ningún otro deportista ni otro entrenador puede ver tus datos. No los compartimos con nadie más, salvo obligación legal.</p>
+
+    <h2 id="es-6">6. Proveedores que tratan los datos</h2>
+    <ul>
+      <li><b>Supabase:</b> guarda la base de datos y gestiona las cuentas (correo y contraseña). Los datos se almacenan en la Unión Europea (Irlanda).</li>
+      <li><b>Cloudflare:</b> aloja y sirve la página web de la aplicación.</li>
+      <li><b>Google Fonts y jsDelivr:</b> al abrir la aplicación, tu navegador descarga de ellos los tipos de letra y una librería de programación; como en cualquier web, reciben tu dirección IP para poder enviártelos.</li>
+    </ul>
+    <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo. En ese caso, la transferencia se ampara en las garantías previstas en el RGPD que ofrecen estos proveedores, como las cláusulas contractuales tipo de la Comisión Europea.</p>
+
+    <h2 id="es-7">7. Cuánto tiempo los conservamos</h2>
+    <p>Mientras formes parte del grupo de entrenamiento. Si lo dejas, retiras tu consentimiento o pides la supresión, borraremos tus datos en un plazo máximo de 30 días.</p>
+
+    <h2 id="es-8">8. Tus derechos</h2>
+    <p>Puedes corregir los datos de tu ficha tú mismo desde «Mi ficha». También puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición, y retirar tu consentimiento, escribiendo a <span class="mail">tecnologiainef2026@gmail.com</span>. Responderemos en un plazo máximo de un mes.</p>
+    <p>Si crees que no hemos atendido bien tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos: <a href="https://www.aepd.es">www.aepd.es</a>.</p>
+
+    <h2>9. Menores</h2>
+    <p>La aplicación está dirigida a deportistas mayores de 18 años.</p>
+
+    <h2>10. Cambios</h2>
+    <p>Si cambiamos esta política, actualizaremos la fecha de arriba y la aplicación te pedirá que la aceptes de nuevo.</p>
+  </article>
+
+  <article id="en" lang="en" hidden>
+    <h1>Privacy policy</h1>
+    <p class="meta">Last updated: 2 December 2026</p>
+    <div class="sum">
+      <strong>In short</strong>
+      <ul>
+        <li>NEXØ is a non-commercial, educational project by students of the Faculty of Sports Sciences and Physical Education (CCAFyD) at the University of A Coruña, Spain.</li>
+        <li>We only use your data to plan and monitor your training.</li>
+        <li>Each athlete sees only their own data; the coach they choose can see it too.</li>
+        <li>We do not sell your data, there is no advertising, and it is not used to train artificial intelligence models.</li>
+        <li>You can correct your profile at any time and ask us to delete your data.</li>
+      </ul>
+    </div>
+    <ul class="toc">
+      <li><a href="#en-1">Controllers</a></li><li><a href="#en-2">Data</a></li><li><a href="#en-3">Purpose</a></li><li><a href="#en-4">Legal basis</a></li><li><a href="#en-5">Access</a></li><li><a href="#en-6">Providers</a></li><li><a href="#en-7">Retention</a></li><li><a href="#en-8">Your rights</a></li>
+    </ul>
+
+    <h2 id="en-1">1. Data controllers</h2>
+    <dl>
+      <dt>Project</dt><dd>NEXØ – CCAFyD UDC students</dd>
+      <dt>Controllers</dt><dd>Martín Antelo Caamaño, Gonzalo Aguín Limón and Alvaro Anes Fernandez</dd>
+      <dt>Contact</dt><dd><span class="mail">tecnologiainef2026@gmail.com</span></dd>
+    </dl>
+
+    <h2 id="en-2">2. Data we process</h2>
+    <ul>
+      <li><b>Account:</b> your email address and password. The password is stored encrypted and nobody in the project can see it.</li>
+      <li><b>Athlete profile:</b> name, national ID number, photo (optional), date of birth, sport, maximum, threshold and resting heart rate, and the coach you choose.</li>
+      <li><b>Coach profile:</b> name, national ID number, email and specialty. The ID number and email are only visible to the coach; athletes only see the coach's name and specialty.</li>
+      <li><b>Training:</b> planned sessions and tasks, performance test results (FTP, VO₂ max, time trials, sprint) with their notes, rating of perceived exertion (RPE), what was completed in each session (duration, heart rate, pace, power, distance) and any comments you write.</li>
+      <li><b>Watch file</b>, only if you upload one (GPX or TCX): the file is read in your browser and we only keep a summary of about 480 points with time, distance, heart rate, power and altitude. <b>We do not keep the GPS track</b> (the coordinates) or the original file.</li>
+      <li><b>Consent:</b> the version of this policy you accepted and the date you did so.</li>
+    </ul>
+    <p>Heart rate and other physiological data are considered data concerning health under the GDPR.</p>
+    <p>Your browser also stores whether you prefer light or dark mode; that setting is not sent anywhere.</p>
+
+    <h2 id="en-3">3. What we use it for</h2>
+    <ul>
+      <li>Planning sessions and calculating intensities from your tests.</li>
+      <li>Recording what you did and comparing it with what was planned.</li>
+      <li>Calculating your training load and showing how it evolves.</li>
+    </ul>
+    <p>We do not use your data for advertising, we do not sell or share it, we do not build commercial profiles and we do not use it to train artificial intelligence models.</p>
+
+    <h2 id="en-4">4. Legal basis</h2>
+    <p>We process your data with your consent (Art. 6(1)(a) GDPR) and, for health data, with your explicit consent (Art. 9(2)(a) GDPR), which you give when you sign up by ticking the corresponding box. We keep the date and the version of the policy you accepted. You can withdraw it at any time by emailing us; this does not affect processing carried out before withdrawal.</p>
+
+    <h2 id="en-5">5. Who can see your data</h2>
+    <p>You and the coach you have chosen in your profile. No other athlete or coach can see your data. We do not share it with anyone else unless required by law.</p>
+
+    <h2 id="en-6">6. Service providers</h2>
+    <ul>
+      <li><b>Supabase:</b> stores the database and manages accounts (email and password). Data is stored in the European Union (Ireland).</li>
+      <li><b>Cloudflare:</b> hosts and serves the application's website.</li>
+      <li><b>Google Fonts and jsDelivr:</b> when you open the application, your browser downloads fonts and a programming library from them; as with any website, they receive your IP address in order to send them.</li>
+    </ul>
+    <p>Some of these providers may process data outside the European Economic Area. In that case, the transfer relies on the GDPR safeguards these providers offer, such as the European Commission's standard contractual clauses.</p>
+
+    <h2 id="en-7">7. How long we keep it</h2>
+    <p>For as long as you are part of the training group. If you leave, withdraw consent or request deletion, we will delete your data within 30 days.</p>
+
+    <h2 id="en-8">8. Your rights</h2>
+    <p>You can correct your profile yourself from "My profile". You can also exercise your rights of access, rectification, erasure, restriction, portability and objection, and withdraw consent, by writing to <span class="mail">tecnologiainef2026@gmail.com</span>. We will reply within one month.</p>
+    <p>If you believe we have not handled your request properly, you can lodge a complaint with the Spanish Data Protection Agency: <a href="https://www.aepd.es">www.aepd.es</a>.</p>
+
+    <h2>9. Minors</h2>
+    <p>The application is intended for athletes aged 18 and over.</p>
+
+    <h2>10. Changes</h2>
+    <p>If we change this policy, we will update the date above and the application will ask you to accept it again.</p>
+  </article>
+
+  <footer>NEXØ – estudiantes CCAFyD, Universidade da Coruña · <span class="mail">tecnologiainef2026@gmail.com</span></footer>
+</main>
+<script>
+// Cambiar entre español e inglés (y recordar el idioma en la dirección: #en).
+{
+  const mostrar = (idioma) => {
+    for (const k of ['es', 'en']) {
+      document.getElementById(k).hidden = k !== idioma;
+      document.getElementById('b-' + k).setAttribute('aria-pressed', String(k === idioma));
+    }
+    document.documentElement.lang = idioma;
+  };
+  document.querySelectorAll('.lang button').forEach((boton) => boton.addEventListener('click', () => {
+    mostrar(boton.dataset.l);
+    try { history.replaceState(null, '', '#' + boton.dataset.l); } catch (e) { /* sin historial: da igual */ }
+  }));
+  const pedido = location.hash.slice(1);
+  if (pedido === 'en' || pedido.startsWith('en-')) mostrar('en');
+}
+</script>
+</body>
+</html>

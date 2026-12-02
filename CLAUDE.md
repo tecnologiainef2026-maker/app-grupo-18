@@ -74,6 +74,9 @@ registro**:
   - `public/js/app.js`: arranque, login, registro, ficha, pestañas (van en la
     dirección: `#panel`, `#sesiones`…), panel lateral y tema. Se carga el
     último porque es el que pone la app en marcha.
+  - `public/privacidad.html`: **política de privacidad** (español e inglés),
+    adaptada del artefacto del grupo a la app real. Enlazada desde el pie de
+    todas las pantallas.
   - **Regla de seguridad del frontend:** todo dato de la base de datos que
     se meta en un `innerHTML` tiene que pasar por `esc()`.
 - **Base de datos y login:** Supabase (PostgreSQL + Supabase Auth). Se usa
@@ -90,6 +93,17 @@ registro**:
   reales (Authentication → Sign In / Providers → Email).
 - **Migraciones SQL:** en `supabase/migraciones/`, numeradas en orden
   (`001_...`, `002_...`).
+- **Privacidad (RGPD):** al darse de alta, deportistas y entrenadores marcan
+  una casilla obligatoria de consentimiento explícito. Se guarda
+  `consentimiento_version` (= `VERSION_POLITICA` en `utilidades.js`) y
+  `consentimiento_fecha` (la pone la base de datos). Quien no la haya
+  aceptado, o tenga una versión antigua, ve la pantalla "Antes de seguir" al
+  entrar y no puede usar la app hasta aceptarla. ⚠️ **Si cambia el texto de
+  la política**, cambiad la fecha de "Última actualización" en
+  `privacidad.html` **y** `VERSION_POLITICA`: así se vuelve a pedir a todos.
+  Un disparador (migración `007`) impide que alguien acepte por otro (p. ej.
+  el entrenador por su deportista); desde el panel de Supabase sí se puede
+  vaciar para retirar un consentimiento que se pida por correo.
 
 ## Modelo de datos (resumen)
 
@@ -122,6 +136,9 @@ Ideas clave:
   padre, no por parte. **`sesiones_realizadas.traza`** (jsonb, < 300 KB)
   guarda el resumen del archivo del reloj; si existe, la carga hrTSS se
   calcula con su FC punto a punto.
+- Migración `007`: `consentimiento_version` y `consentimiento_fecha` en
+  `entrenadores` y `deportistas` (las dos o ninguna) + disparador
+  `privado.proteger_consentimiento`.
 - Lo **prescrito** (`sesiones`, `tareas`) y lo **realizado**
   (`sesiones_realizadas`, `tareas_realizadas`) están en tablas separadas.
 - Una tarea siempre pertenece a una sesión. Si además está en un circuito,

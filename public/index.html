@@ -151,8 +151,44 @@
           </label>
         </div>
 
+        <!-- Consentimiento (RGPD): obligatorio para darse de alta -->
+        <label class="consentimiento">
+          <input type="checkbox" name="consiento" required>
+          <span>He leído la <a href="/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>
+            y doy mi consentimiento explícito para que NEXØ trate mis datos de entrenamiento y de salud
+            (como la frecuencia cardiaca) para planificar y seguir mi entrenamiento.</span>
+        </label>
+
         <button type="submit">Guardar ficha</button>
         <p id="mensaje-ficha" class="mensaje" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- VISTA: aceptar la política (usuarios ya registrados, o si cambia) -->
+    <section id="vista-consentimiento" class="bienvenida" hidden>
+      <div>
+        <span class="antetitulo">Privacidad</span>
+        <h2>Antes de seguir</h2>
+        <p class="atenuado" id="texto-consentimiento">Para usar NEXØ necesitamos que aceptes nuestra política de privacidad.</p>
+      </div>
+      <form id="formulario-consentimiento" class="tarjeta">
+        <ul class="lista-resumen">
+          <li>Solo usamos tus datos para planificar y seguir el entrenamiento.</li>
+          <li>Cada deportista ve solo lo suyo; también lo ve el entrenador que elige.</li>
+          <li>No vendemos tus datos, no hay publicidad y no se usan para entrenar inteligencia artificial.</li>
+          <li>Puedes pedir que borremos tus datos cuando quieras.</li>
+        </ul>
+        <p><a href="/privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad completa</a></p>
+        <label class="consentimiento">
+          <input type="checkbox" name="consiento" required>
+          <span>He leído la política de privacidad y doy mi consentimiento explícito para que NEXØ trate mis
+            datos de entrenamiento y de salud (como la frecuencia cardiaca) para planificar y seguir mi entrenamiento.</span>
+        </label>
+        <div class="acciones-formulario">
+          <button type="button" id="boton-salir-consentimiento" class="boton-secundario">Salir</button>
+          <button type="submit">Aceptar y continuar</button>
+        </div>
+        <p id="mensaje-consentimiento" class="mensaje" role="alert" hidden></p>
       </form>
     </section>
 
@@ -189,6 +225,13 @@
       <div id="tests-vista"></div>
     </section>
   </main>
+
+  <!-- Pie de página con la política de privacidad (en todas las pantallas) -->
+  <footer class="contenedor pie">
+    <span>NEXØ – estudiantes CCAFyD UDC</span>
+    <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>
+    <span>tecnologiainef2026@gmail.com</span>
+  </footer>
 
   <!-- PANEL LATERAL ("hoja"): aquí se abren las fichas y las sesiones -->
   <div class="hoja" id="hoja" hidden>

@@ -20,6 +20,7 @@ const vistas = {
   cargando:    document.getElementById('vista-cargando'),
   acceso:      document.getElementById('vista-acceso'),
   ficha:       document.getElementById('vista-ficha'),
+  consentimiento: document.getElementById('vista-consentimiento'),
   panel:       document.getElementById('vista-panel'),
   sesiones:    document.getElementById('vista-sesiones'),
   deportistas: document.getElementById('vista-deportistas'),
@@ -52,7 +53,7 @@ function mostrarVista(nombre) {
     elemento.hidden = clave !== nombre;
   }
   // La cabecera con pestañas solo se ve dentro de la app.
-  document.getElementById('cabecera').hidden = ['cargando', 'acceso', 'ficha'].includes(nombre);
+  document.getElementById('cabecera').hidden = ['cargando', 'acceso', 'ficha', 'consentimiento'].includes(nombre);
 }
 
 // El resto de utilidades (mostrarMensaje, traducirError...) está en utilidades.js.
@@ -67,7 +68,7 @@ function mostrarVista(nombre) {
 async function buscarPerfil(idUsuario) {
   const entrenador = await clienteSupabase
     .from('entrenadores')
-    .select('id_entrenador, nombre, especialidad')
+    .select('id_entrenador, nombre, especialidad, consentimiento_version')
     .eq('usuario_id', idUsuario)
     .maybeSingle();               // devuelve la fila o null, sin error si no hay
   if (entrenador.error) throw entrenador.error;
@@ -75,7 +76,7 @@ async function buscarPerfil(idUsuario) {
 
   const deportista = await clienteSupabase
     .from('deportistas')
-    .select('dni_deportista, nombre, deporte, id_entrenador')
+    .select('dni_deportista, nombre, deporte, id_entrenador, consentimiento_version')
     .eq('usuario_id', idUsuario)
     .maybeSingle();
   if (deportista.error) throw deportista.error;
@@ -97,7 +98,11 @@ async function cargarUsuario() {
 
   try {
     const perfil = await buscarPerfil(sesion.user.id);
-    if (perfil) {
+    if (perfil && perfil.consentimiento_version !== VERSION_POLITICA) {
+      // Aún no ha aceptado la política (o ha cambiado): se le pide antes de seguir.
+      D.perfil = perfil;
+      pedirConsentimiento(perfil);
+    } else if (perfil) {
       D.perfil = perfil;
       await cargarDatos();
       entrarEnLaApp();
@@ -242,6 +247,9 @@ formularioFicha.addEventListener('submit', async (evento) => {
       dni_entrenador: datos.get('dni').trim().toUpperCase(),
       correo: usuario.email,           // el mismo correo de la cuenta
       especialidad: valorONulo(datos.get('especialidad')),
+      // Ha marcado la casilla (es obligatoria): se guarda qué versión de la
+      // política acepta. La fecha la pone la base de datos (migración 007).
+      consentimiento_version: VERSION_POLITICA,
     });
   } else {
     const fcMal = validarFc(numeroONulo(datos.get('fc_maxima')), numeroONulo(datos.get('fc_umbral')),
@@ -260,6 +268,7 @@ formularioFicha.addEventListener('submit', async (evento) => {
       fc_reposo: numeroONulo(datos.get('fc_reposo')),
       fc_umbral: numeroONulo(datos.get('fc_umbral')),
       id_entrenador: valorONulo(datos.get('id_entrenador')),
+      consentimiento_version: VERSION_POLITICA,
     });
   }
 
@@ -358,16 +367,53 @@ document.getElementById('boton-tema').addEventListener('click', () => {
 
 
 // ---------------------------------------------------------------------
+// Aceptar la política de privacidad (usuarios ya registrados, o cuando
+// cambia la versión). Solo la propia persona puede aceptar la suya: lo
+// comprueba también la base de datos (disparador de la migración 007).
+// ---------------------------------------------------------------------
+const formularioConsentimiento = document.getElementById('formulario-consentimiento');
+
+function pedirConsentimiento(perfil) {
+  formularioConsentimiento.reset();
+  ocultarMensaje(document.getElementById('mensaje-consentimiento'));
+  document.getElementById('texto-consentimiento').textContent = perfil.consentimiento_version
+    ? 'Hemos actualizado nuestra política de privacidad. Para seguir usando NEXØ, revísala y acéptala.'
+    : 'Para usar NEXØ necesitamos que aceptes nuestra política de privacidad.';
+  mostrarVista('consentimiento');
+}
+
+formularioConsentimiento.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const mensaje = document.getElementById('mensaje-consentimiento');
+  ocultarMensaje(mensaje);
+  const { data } = await clienteSupabase.auth.getSession();
+  const usuario = data.session?.user;
+  if (!usuario) { await cargarUsuario(); return; }
+
+  bloquearFormulario(formularioConsentimiento, true);
+  const tabla = D.perfil.rol === 'entrenador' ? 'entrenadores' : 'deportistas';
+  const { error } = await clienteSupabase.from(tabla)
+    .update({ consentimiento_version: VERSION_POLITICA })
+    .eq('usuario_id', usuario.id);
+  bloquearFormulario(formularioConsentimiento, false);
+  if (error) { mostrarMensaje(mensaje, traducirError(error)); return; }
+  await cargarUsuario();
+});
+
+
+// ---------------------------------------------------------------------
 // Cerrar sesión
 // ---------------------------------------------------------------------
-botonSalir.addEventListener('click', async () => {
+async function cerrarSesion() {
   await clienteSupabase.auth.signOut();
   D.perfil = null;
   cerrarHoja();
   cambiarPestana(false);
   history.replaceState(null, '', window.location.pathname);   // quita el #pestaña
   mostrarVista('acceso');
-});
+}
+botonSalir.addEventListener('click', cerrarSesion);
+document.getElementById('boton-salir-consentimiento').addEventListener('click', cerrarSesion);
 
 
 // ¡Arrancamos!

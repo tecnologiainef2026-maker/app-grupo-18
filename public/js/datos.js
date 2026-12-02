@@ -29,7 +29,7 @@ const D = {
 async function cargarDatos() {
   const consultas = [
     clienteSupabase.from('deportistas')
-      .select('dni_deportista, nombre, deporte, fecha_nacimiento, fc_maxima, fc_reposo, fc_umbral, foto, id_entrenador')
+      .select('dni_deportista, nombre, deporte, fecha_nacimiento, fc_maxima, fc_reposo, fc_umbral, foto, id_entrenador, consentimiento_fecha')
       .order('nombre'),
     // Entre paréntesis pedimos tablas relacionadas por clave foránea: el
     // registro realizado de la sesión y, de cada tarea, lo que hace falta

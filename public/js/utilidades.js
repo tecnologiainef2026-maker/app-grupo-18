@@ -261,3 +261,12 @@ function validarFc(maxima, umbral, reposo) {
   if (reposo && maxima && reposo >= maxima) return MENSAJE_FC;
   return '';
 }
+
+
+// ---------------------------------------------------------------------
+// Política de privacidad
+// Versión = fecha de "Última actualización" de public/privacidad.html.
+// Si cambiáis la política, cambiad las DOS: la app pedirá a todo el mundo
+// que la acepte otra vez (se guarda en consentimiento_version).
+// ---------------------------------------------------------------------
+const VERSION_POLITICA = '2026-12-02';

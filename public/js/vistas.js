@@ -367,6 +367,10 @@ function pintarMiFicha() {
         <div><dt>FC en reposo</dt><dd>${esc(d.fc_reposo ?? '—')}</dd></div>
         <div><dt>Entrenador</dt><dd>${esc(entrenador ? entrenador.nombre : 'Sin entrenador')}</dd></div>
       </dl>
+      <p class="detalle">${d.consentimiento_fecha
+        ? `Aceptaste la <a href="/privacidad.html" target="_blank" rel="noopener">política de privacidad</a> el ${esc(formatearFecha(d.consentimiento_fecha.slice(0, 10)))}.`
+        : '<a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>'}
+        Para retirar tu consentimiento o pedir que borremos tus datos, escribe a tecnologiainef2026@gmail.com.</p>
     </div>`;
 }
 
