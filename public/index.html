@@ -431,93 +431,91 @@
         <legend class="titulo-tarea">Tarea</legend>
         <button type="button" class="boton-quitar" title="Quitar tarea">✕</button>
       </div>
-      <div class="rejilla">
-        <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
-        <label>Descanso <small>(s, entre series)</small> <input type="number" data-campo="descanso_s" min="0"></label>
-        <label class="solo-simple">Duración <small>(min por serie)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
-        <label class="solo-simple">% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 85"></label>
-        <label class="solo-simple">Zona
-          <select data-campo="zona_entrenamiento">
-            <option value="">—</option>
-            <option>1</option><option>2</option><option>3</option><option>4</option>
-            <option>5</option><option>6</option><option>7</option>
-          </select>
-        </label>
-      </div>
-      <div class="solo-simple objetivos-tarea">
-        <p class="ayuda">Objetivo de la tarea (rellena solo lo que aplique):</p>
-        <div class="rejilla">
-          <label>Distancia
-            <span class="con-unidad">
-              <input type="number" data-campo="distancia" min="0.01" step="any">
-              <select data-campo="unidad_distancia"><option>km</option><option>m</option></select>
-            </span>
-          </label>
-          <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
-          <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
-          <label>Ritmo
-            <span class="con-unidad">
-              <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
-              <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
-            </span>
-          </label>
-          <label>Frecuencia
-            <span class="con-unidad">
-              <input type="number" data-campo="frecuencia" min="1" step="any">
-              <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
-            </span>
-          </label>
+      <label>Tipo de tarea
+        <select data-campo="tipo">
+          <option value="distancia">Distancia</option>
+          <option value="potencia">Potencia</option>
+          <option value="tiempo">Tiempo</option>
+          <option value="ritmo">Ritmo</option>
+          <option value="frecuencia">Frecuencia</option>
+          <option value="compuesta">Compuesta (varias partes)</option>
+        </select>
+      </label>
+      <!-- Tarea simple: valor del tipo elegido, % y duración -->
+      <div class="unidad solo-simple">
+        <!-- Solo se ve el valor del tipo elegido (data-tipo) -->
+        <div class="rejilla-2 valores">
+          <label class="valor-tipo" data-tipo="distancia">Distancia <input type="number" data-campo="distancia" min="0.01" step="any" placeholder="1000"></label>
+          <label class="valor-tipo" data-tipo="distancia">Unidad <select data-campo="unidad_distancia"><option>m</option><option>km</option></select></label>
+          <label class="valor-tipo" data-tipo="potencia">Potencia <small>(W · vacío = se calcula con el %)</small> <input type="number" data-campo="potencia_w" min="1" step="any" placeholder="280"></label>
+          <label class="valor-tipo" data-tipo="tiempo">Tiempo por serie <small>(mm:ss)</small> <input type="text" data-campo="tiempo" placeholder="4:00" inputmode="decimal"></label>
+          <label class="valor-tipo" data-tipo="ritmo">Ritmo <small>(vacío = se calcula con el %)</small> <input type="text" data-campo="ritmo" placeholder="4:10" inputmode="decimal"></label>
+          <label class="valor-tipo" data-tipo="ritmo">Unidad <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select></label>
+          <label class="valor-tipo" data-tipo="frecuencia">Frecuencia <input type="number" data-campo="frecuencia" min="1" step="any" placeholder="90"></label>
+          <label class="valor-tipo" data-tipo="frecuencia">Unidad <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select></label>
         </div>
+        <div class="rejilla-2">
+          <label>Zona de entrenamiento <small>(% de esfuerzo)</small> <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="85"></label>
+          <label>Duración por serie <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any">
+            <small class="pista-duracion">Con un % se estima sola.</small></label>
+        </div>
+        <!-- La zona (1-5) se calcula sola a partir del %; aquí se guarda la
+             que ya tuviera una tarea antigua sin %. -->
+        <input type="hidden" data-campo="zona_entrenamiento">
         <p class="pista-esfuerzo" hidden></p>
+        <p class="ayuda">Escribe el % de esfuerzo y la aplicación calcula el objetivo con el test que mejor encaja.</p>
       </div>
       <!-- Tarea compuesta: cada serie se compone de estas partes, en orden -->
-      <p class="ayuda solo-compuesta">Cada serie se compone de estas partes, en orden:</p>
-      <div class="partes-tarea"></div>
-      <p class="ayuda resumen-partes solo-compuesta"></p>
-      <div><button type="button" class="boton-secundario boton-pequeno boton-anadir-parte">+ Parte (tarea compuesta)</button></div>
+      <div class="solo-compuesta">
+        <p class="ayuda">Partes de cada serie, en orden:</p>
+        <div class="partes-tarea"></div>
+        <div class="fila-acciones">
+          <button type="button" class="boton-secundario boton-pequeno boton-anadir-parte">+ Añadir parte</button>
+          <span class="ayuda resumen-partes"></span>
+        </div>
+      </div>
+      <div class="rejilla-2">
+        <label>Series <input type="number" data-campo="series" min="1" value="1" required></label>
+        <label>Descanso <small>(mm:ss entre series)</small> <input type="text" data-campo="descanso" placeholder="2:00" inputmode="decimal"></label>
+      </div>
     </fieldset>
   </template>
 
   <!-- Una parte de una tarea compuesta (p. ej. "1000 m al 90 %") -->
   <template id="plantilla-parte">
-    <fieldset class="bloque parte">
+    <fieldset class="bloque parte unidad">
       <div class="bloque-cabecera">
         <legend class="titulo-parte">Parte</legend>
         <button type="button" class="boton-quitar" title="Quitar parte">✕</button>
       </div>
-      <div class="rejilla">
-        <label>Duración <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any"></label>
-        <label>% esfuerzo <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="Ej.: 90"></label>
-        <label>Zona
-          <select data-campo="zona_entrenamiento">
-            <option value="">—</option>
-            <option>1</option><option>2</option><option>3</option><option>4</option>
-            <option>5</option><option>6</option><option>7</option>
-          </select>
-        </label>
+      <label>Tipo
+        <select data-campo="tipo">
+          <option value="distancia">Distancia</option>
+          <option value="potencia">Potencia</option>
+          <option value="tiempo">Tiempo</option>
+          <option value="ritmo">Ritmo</option>
+          <option value="frecuencia">Frecuencia</option>
+        </select>
+      </label>
+        <!-- Solo se ve el valor del tipo elegido (data-tipo) -->
+      <div class="rejilla-2 valores">
+        <label class="valor-tipo" data-tipo="distancia">Distancia <input type="number" data-campo="distancia" min="0.01" step="any" placeholder="1000"></label>
+        <label class="valor-tipo" data-tipo="distancia">Unidad <select data-campo="unidad_distancia"><option>m</option><option>km</option></select></label>
+        <label class="valor-tipo" data-tipo="potencia">Potencia <small>(W · vacío = se calcula con el %)</small> <input type="number" data-campo="potencia_w" min="1" step="any" placeholder="280"></label>
+        <label class="valor-tipo" data-tipo="tiempo">Tiempo por serie <small>(mm:ss)</small> <input type="text" data-campo="tiempo" placeholder="4:00" inputmode="decimal"></label>
+        <label class="valor-tipo" data-tipo="ritmo">Ritmo <small>(vacío = se calcula con el %)</small> <input type="text" data-campo="ritmo" placeholder="4:10" inputmode="decimal"></label>
+        <label class="valor-tipo" data-tipo="ritmo">Unidad <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select></label>
+        <label class="valor-tipo" data-tipo="frecuencia">Frecuencia <input type="number" data-campo="frecuencia" min="1" step="any" placeholder="90"></label>
+        <label class="valor-tipo" data-tipo="frecuencia">Unidad <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select></label>
       </div>
-      <div class="rejilla">
-        <label>Distancia
-          <span class="con-unidad">
-            <input type="number" data-campo="distancia" min="0.01" step="any">
-            <select data-campo="unidad_distancia"><option>m</option><option>km</option></select>
-          </span>
-        </label>
-        <label>Potencia <small>(W)</small> <input type="number" data-campo="potencia_w" min="1" step="any"></label>
-        <label>Tiempo <small>(s)</small> <input type="number" data-campo="tiempo_s" min="1"></label>
-        <label>Ritmo
-          <span class="con-unidad">
-            <input type="text" data-campo="ritmo" placeholder="4:30" inputmode="decimal">
-            <select data-campo="unidad_ritmo"><option>min/km</option><option>km/h</option></select>
-          </span>
-        </label>
-        <label>Frecuencia
-          <span class="con-unidad">
-            <input type="number" data-campo="frecuencia" min="1" step="any">
-            <select data-campo="unidad_frecuencia"><option>rpm</option><option>pal/min</option></select>
-          </span>
-        </label>
+      <div class="rejilla-2">
+        <label>Zona de entrenamiento <small>(% de esfuerzo)</small> <input type="number" data-campo="esfuerzo_pct" min="1" max="200" step="any" placeholder="85"></label>
+        <label>Duración por serie <small>(min)</small> <input type="number" data-campo="duracion_min" min="0.1" step="any">
+          <small class="pista-duracion">Con un % se estima sola.</small></label>
       </div>
+      <!-- La zona (1-5) se calcula sola a partir del %; aquí se guarda la
+           que ya tuviera una tarea antigua sin %. -->
+      <input type="hidden" data-campo="zona_entrenamiento">
       <p class="pista-esfuerzo" hidden></p>
     </fieldset>
   </template>

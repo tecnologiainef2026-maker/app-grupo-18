@@ -62,8 +62,15 @@ registro**:
   - `public/js/tests.js`: bloque de tests (apuntar con notas, historial, mini
     gráfica, borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
     en segundos.
-  - `public/js/nueva-sesion.js`: formulario de sesión (tareas, circuitos y
-    tareas compuestas con "+ Parte"; % de esfuerzo con pista de cálculo).
+  - `public/js/nueva-sesion.js`: formulario de sesión (tareas y circuitos).
+    Como en NEXØ, cada tarea tiene un **"Tipo de tarea"** (distancia,
+    potencia, tiempo, ritmo, frecuencia o compuesta) y solo se ven los
+    campos de ese tipo; "Compuesta" despliega sus partes, y cada parte
+    tiene también su tipo. Debajo van el % de esfuerzo (con pista de
+    cálculo; la zona 1–5 se guarda sola a partir del %), la duración por
+    serie (si se deja vacía, se estima), las series y el descanso (mm:ss).
+    Se guarda un objetivo por tarea: el del tipo elegido y, si hay %, el
+    calculado (en una tarea de potencia, con la FTP).
     Sirve para **crear y para editar** ("✎ Editar sesión" en el detalle):
     al editar se actualiza la fila de `sesiones` y, solo si se han tocado
     las tareas, se borran y se vuelven a crear (pide confirmación si el

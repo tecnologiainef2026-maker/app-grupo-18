@@ -667,8 +667,14 @@ textarea { resize: vertical; min-height: 60px; }
 
 /* ===================== Fase 3: tareas compuestas y reloj ===================== */
 /* Una tarea compuesta esconde sus campos "simples": los lleva cada parte. */
-.tarea.compuesta .solo-simple { display: none; }
-.tarea:not(.compuesta) .solo-compuesta { display: none; }
+/* Solo se ve lo que corresponde: campos simples o la lista de partes. */
+.tarea.compuesta > .solo-simple { display: none; }
+.tarea:not(.compuesta) > .solo-compuesta { display: none; }
+.solo-simple, .solo-compuesta { display: grid; gap: 10px; }
+/* Dos columnas, como en NEXØ (valor | unidad, % | duración, series | descanso) */
+.rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.rejilla-2 > label { justify-content: flex-end; }
+.pista-duracion { color: var(--texto-suave); font-size: 12px; text-transform: none; letter-spacing: 0; }
 .partes-tarea { display: flex; flex-direction: column; gap: 10px; }
 .partes-tarea:empty { display: none; }
 .bloque.parte { border-left: 3px solid var(--acento); background: var(--superficie-2); padding: 10px 12px 12px; }

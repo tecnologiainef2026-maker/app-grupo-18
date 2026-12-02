@@ -29,7 +29,7 @@ const mensajeRealizado = document.getElementById('mensaje-realizado');
 const TIPOS_OBJETIVO = [
   ['tareas_distancia',  (o) => `${String(o.distancia).replace('.', ',')} ${o.unidad}`],
   ['tareas_potencia',   (o) => `${o.potencia_w} W`],
-  ['tareas_tiempo',     (o) => `${o.tiempo_s} s`],
+  ['tareas_tiempo',     (o) => formatearReloj(o.tiempo_s)],
   ['tareas_ritmo',      (o) => `${formatearRitmo(o.ritmo, o.unidad)} ${o.unidad}`],
   ['tareas_frecuencia', (o) => `${o.frecuencia} ${o.unidad}`],
 ];
@@ -207,7 +207,7 @@ function crearTarjetaTarea(tarea, partes = []) {
   } else {
     prescrito.push(...textoIntensidad(tarea));
   }
-  if (tarea.descanso_s) prescrito.push(`descanso ${tarea.descanso_s} s`);
+  if (tarea.descanso_s) prescrito.push(`descanso ${formatearReloj(tarea.descanso_s)}`);
   if (prescrito.length) tarjeta.append(crearElemento('span', prescrito.join(' · '), 'detalle'));
 
   if (partes.length) {

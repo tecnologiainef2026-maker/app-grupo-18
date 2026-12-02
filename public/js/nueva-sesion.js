@@ -102,32 +102,72 @@ document.getElementById('volver-nueva-sesion').addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------------
+// Tipo de tarea (como en NEXØ): distancia, potencia, tiempo, ritmo,
+// frecuencia o compuesta. Solo se enseñan los campos del tipo elegido.
+// ---------------------------------------------------------------------
+
+// Los campos de "unidad" (valor, %, duración) de un bloque: en una parte
+// es la propia parte; en una tarea, su caja .unidad (no la de sus partes).
+function cajaUnidad(bloque) {
+  return bloque.classList.contains('parte') ? bloque : bloque.querySelector(':scope > .unidad');
+}
+
+// Enseña solo el valor del tipo elegido (y, si es compuesta, las partes).
+function mostrarTipo(bloque) {
+  const tipo = leerCampo(bloque, 'tipo');
+  if (bloque.classList.contains('tarea')) bloque.classList.toggle('compuesta', tipo === 'compuesta');
+  for (const campo of cajaUnidad(bloque).querySelectorAll(':scope > .valores > .valor-tipo')) {
+    campo.hidden = campo.dataset.tipo !== tipo;
+  }
+}
+
+// Qué tipo era una tarea guardada (para editarla).
+function tipoDeTarea(tarea, partes) {
+  if (partes.length) return 'compuesta';
+  const calculado = objetivoCalculado(tarea);
+  if (uno(tarea.tareas_distancia)) return 'distancia';
+  if (uno(tarea.tareas_potencia) && calculado !== 'potencia') return 'potencia';
+  if (uno(tarea.tareas_tiempo)) return 'tiempo';
+  if (uno(tarea.tareas_ritmo) && calculado !== 'ritmo') return 'ritmo';
+  if (uno(tarea.tareas_frecuencia)) return 'frecuencia';
+  if (uno(tarea.tareas_potencia)) return 'potencia';   // potencia calculada con el %
+  if (uno(tarea.tareas_ritmo)) return 'ritmo';         // ritmo calculado con el %
+  return 'distancia';
+}
+
+// Si el objetivo salió del % de esfuerzo: 'potencia', 'ritmo' o null.
+function objetivoCalculado(tarea) {
+  if (!tarea.esfuerzo_pct) return null;
+  if (tarea.test_referencia === 'test_ftp') return 'potencia';
+  return TESTS_VELOCIDAD.includes(tarea.test_referencia) ? 'ritmo' : null;
+}
+
+// ---------------------------------------------------------------------
 // Rellenar el formulario con una sesión guardada (para editarla)
 // ---------------------------------------------------------------------
 function poner(bloque, campo, valor) {
   bloque.querySelector(`[data-campo="${campo}"]`).value = valor ?? '';
 }
 
-// Duración, %, zona y objetivos de una tarea simple o de una parte.
-function rellenarUnidad(bloque, tarea) {
+// Tipo, valor, % y duración de una tarea simple o de una parte.
+function rellenarUnidad(bloque, tarea, tipo) {
+  poner(bloque, 'tipo', tipo);
   poner(bloque, 'duracion_min', tarea.duracion_min);
   poner(bloque, 'esfuerzo_pct', tarea.esfuerzo_pct);
   poner(bloque, 'zona_entrenamiento', tarea.zona_entrenamiento ?? '');
-  // Si el objetivo salió del % de esfuerzo, se deja vacío para que se
-  // vuelva a calcular (y se recalcule si cambias el %).
-  const calculado = !tarea.esfuerzo_pct ? null
-    : tarea.test_referencia === 'test_ftp' ? 'potencia'
-      : TESTS_VELOCIDAD.includes(tarea.test_referencia) ? 'ritmo' : null;
+  // Si el objetivo salió del %, se deja vacío para que se vuelva a calcular.
+  const calculado = objetivoCalculado(tarea);
   const distancia = uno(tarea.tareas_distancia);
-  if (distancia) { poner(bloque, 'distancia', distancia.distancia); poner(bloque, 'unidad_distancia', distancia.unidad); }
   const potencia = uno(tarea.tareas_potencia);
-  if (potencia && calculado !== 'potencia') poner(bloque, 'potencia_w', potencia.potencia_w);
   const tiempo = uno(tarea.tareas_tiempo);
-  if (tiempo) poner(bloque, 'tiempo_s', tiempo.tiempo_s);
   const ritmo = uno(tarea.tareas_ritmo);
-  if (ritmo && calculado !== 'ritmo') { poner(bloque, 'ritmo', formatearRitmo(ritmo.ritmo, ritmo.unidad)); poner(bloque, 'unidad_ritmo', ritmo.unidad); }
   const frecuencia = uno(tarea.tareas_frecuencia);
-  if (frecuencia) { poner(bloque, 'frecuencia', frecuencia.frecuencia); poner(bloque, 'unidad_frecuencia', frecuencia.unidad); }
+  if (tipo === 'distancia' && distancia) { poner(bloque, 'distancia', distancia.distancia); poner(bloque, 'unidad_distancia', distancia.unidad); }
+  if (tipo === 'potencia' && potencia && calculado !== 'potencia') poner(bloque, 'potencia_w', potencia.potencia_w);
+  if (tipo === 'tiempo' && tiempo) poner(bloque, 'tiempo', formatearReloj(tiempo.tiempo_s));
+  if (tipo === 'ritmo' && ritmo && calculado !== 'ritmo') { poner(bloque, 'ritmo', formatearRitmo(ritmo.ritmo, ritmo.unidad)); poner(bloque, 'unidad_ritmo', ritmo.unidad); }
+  if (tipo === 'frecuencia' && frecuencia) { poner(bloque, 'frecuencia', frecuencia.frecuencia); poner(bloque, 'unidad_frecuencia', frecuencia.unidad); }
+  mostrarTipo(bloque);
 }
 
 function rellenarFormularioSesion(sesion, circuitos, tareas) {
@@ -153,16 +193,18 @@ function rellenarFormularioSesion(sesion, circuitos, tareas) {
     }
     const bloque = anadirTarea(cajaCircuito ? cajaCircuito.querySelector('.tareas-circuito') : contenedorBloques);
     poner(bloque, 'series', tarea.series ?? 1);
-    poner(bloque, 'descanso_s', tarea.descanso_s);
+    poner(bloque, 'descanso', tarea.descanso_s ? formatearReloj(tarea.descanso_s) : '');
     const partes = tareas.filter((t) => t.id_tarea_padre === tarea.id_tarea).sort((a, b) => a.orden - b.orden);
     if (partes.length) {
+      poner(bloque, 'tipo', 'compuesta');
+      mostrarTipo(bloque);
       for (const parte of partes) {
-        anadirParte(bloque);
-        rellenarUnidad(bloque.querySelector('.parte:last-child'), parte);
+        const elemento = anadirParte(bloque);
+        rellenarUnidad(elemento, parte, tipoDeTarea(parte, []));
       }
       actualizarResumenPartes(bloque);
     } else {
-      rellenarUnidad(bloque, tarea);
+      rellenarUnidad(bloque, tarea, tipoDeTarea(tarea, []));
     }
   }
   if (!principales.length) anadirTarea(contenedorBloques);
@@ -191,14 +233,9 @@ function anadirTarea(contenedor) {
     tarea.remove();
     renumerarBloques();
   });
-  tarea.querySelector('.boton-anadir-parte').addEventListener('click', () => {
-    // La primera vez se añaden dos partes (una tarea compuesta de una sola
-    // parte no tiene sentido); después, de una en una.
-    const primeraVez = !tarea.classList.contains('compuesta');
-    anadirParte(tarea);
-    if (primeraVez) anadirParte(tarea);
-  });
+  tarea.querySelector('.boton-anadir-parte').addEventListener('click', () => anadirParte(tarea));
   contenedor.append(tarea);
+  mostrarTipo(tarea);
   renumerarBloques();
   return tarea;
 }
@@ -212,29 +249,49 @@ function anadirParte(tarea) {
   const parte = plantillaParte.content.firstElementChild.cloneNode(true);
   parte.querySelector('.boton-quitar').addEventListener('click', () => {
     parte.remove();
-    // Sin partes, la tarea vuelve a ser simple.
-    if (!tarea.querySelector('.parte')) tarea.classList.remove('compuesta');
+    // Sin partes, la tarea vuelve a ser simple (de distancia).
+    if (!tarea.querySelector('.parte')) {
+      poner(tarea, 'tipo', 'distancia');
+      mostrarTipo(tarea);
+    }
     renumerarBloques();
     actualizarResumenPartes(tarea);
   });
-  tarea.classList.add('compuesta');
   tarea.querySelector('.partes-tarea').append(parte);
+  mostrarTipo(parte);
   renumerarBloques();
   actualizarResumenPartes(tarea);
+  return parte;
+}
+
+// Al elegir "Compuesta" en una tarea sin partes se añaden dos (una tarea
+// compuesta de una sola parte no tiene sentido).
+function alElegirTipo(bloque) {
+  mostrarTipo(bloque);
+  if (bloque.classList.contains('compuesta') && !bloque.querySelector('.parte')) {
+    anadirParte(bloque);
+    anadirParte(bloque);
+  }
+}
+
+// Lee el descanso ("2:00" o "90") en segundos; NaN si está mal escrito.
+function leerDescanso(bloque) {
+  const segundos = leerTiempo(leerCampo(bloque, 'descanso'));
+  return segundos === null ? null : (Number.isNaN(segundos) ? NaN : Math.round(segundos));
 }
 
 // "Cada serie: 6 min · total con 4 series y descansos: 28,5 min"
 function actualizarResumenPartes(tarea) {
   const resumen = tarea.querySelector('.resumen-partes');
-  const duraciones = [...tarea.querySelectorAll('.parte')].map((p) => numeroONulo(leerCampo(p, 'duracion_min')));
+  const duraciones = [...tarea.querySelectorAll('.parte')].map((p) => duracionDe(p));
   if (!duraciones.length) { resumen.textContent = ''; return; }
   if (duraciones.some((d) => d === null)) {
-    resumen.textContent = 'Pon la duración de cada parte para calcular la duración de la tarea.';
+    resumen.textContent = 'Pon la duración de cada parte (o un % con distancia o un tiempo) para calcular la de la tarea.';
     return;
   }
   const porSerie = duraciones.reduce((a, d) => a + d, 0);
   const series = numeroONulo(leerCampo(tarea, 'series')) || 1;
-  const descanso = numeroONulo(leerCampo(tarea, 'descanso_s')) || 0;
+  const descanso = leerDescanso(tarea) || 0;
   const total = series * porSerie + (series - 1) * descanso / 60;
   resumen.textContent = `Cada serie: ${formatearNumero(Math.round(porSerie * 10) / 10)} min · ` +
     `total con ${series} ${series === 1 ? 'serie' : 'series'}${descanso ? ' y descansos' : ''}: ${formatearNumero(Math.round(total * 10) / 10)} min`;
@@ -299,32 +356,74 @@ function calcularEsfuerzo(bloque) {
   if (!deportista) return { error: 'Elige primero el deportista para poder calcular el % de esfuerzo.' };
 
   // Distancia (m) y duración (s) de la serie, para elegir el test más parecido.
-  const distancia = numeroONulo(leerCampo(bloque, 'distancia'));
-  const metros = distancia ? distancia * (leerCampo(bloque, 'unidad_distancia') === 'km' ? 1000 : 1) : 0;
-  const segundos = numeroONulo(leerCampo(bloque, 'tiempo_s')) || (numeroONulo(leerCampo(bloque, 'duracion_min')) || 0) * 60;
+  const tipo = leerCampo(bloque, 'tipo');
+  const metros = tipo === 'distancia' ? metrosDe(bloque) : 0;
+  const tiempo = tipo === 'tiempo' ? leerTiempo(leerCampo(bloque, 'tiempo')) : null;
+  const segundos = tiempo > 0 ? tiempo : (numeroONulo(leerCampo(bloque, 'duracion_min')) || 0) * 60;
 
-  const eleccion = elegirTestReferencia(deportista, metros, segundos);
+  const eleccion = elegirTestReferencia(deportista, metros, segundos, tipo);
   if (!eleccion) {
     return { error: `${deportista.nombre} no tiene tests registrados: escribe el objetivo a mano o registra antes un test.` };
   }
   return { pct, ...eleccion, resultado: intensidad(eleccion.test, pct, deportista.deporte), deporte: deportista.deporte };
 }
 
-// Pinta la pista bajo la tarea: "85 % de FTP (250 W) → 213 W ...".
+function metrosDe(bloque) {
+  const distancia = numeroONulo(leerCampo(bloque, 'distancia'));
+  return distancia ? distancia * (leerCampo(bloque, 'unidad_distancia') === 'km' ? 1000 : 1) : 0;
+}
+
+// Duración estimada (min) si no se ha escrito: la de una tarea de tiempo,
+// o la distancia al ritmo calculado con el %. null si no se puede saber.
+function estimarDuracion(bloque, calculo) {
+  const tipo = leerCampo(bloque, 'tipo');
+  if (tipo === 'tiempo') {
+    const segundos = leerTiempo(leerCampo(bloque, 'tiempo'));
+    return segundos > 0 ? segundos / 60 : null;
+  }
+  if (tipo === 'distancia' && calculo && !calculo.error && calculo.resultado.tipo === 'velocidad') {
+    const metros = metrosDe(bloque);
+    return metros > 0 ? (metros / 1000) * calculo.resultado.ritmoMinKm : null;
+  }
+  return null;
+}
+
+// Duración de un bloque: la escrita o, si no hay, la estimada.
+function duracionDe(bloque) {
+  const escrita = numeroONulo(leerCampo(bloque, 'duracion_min'));
+  if (escrita !== null) return escrita;
+  const estimada = estimarDuracion(bloque, calcularEsfuerzo(bloque));
+  return estimada !== null ? Math.round(estimada * 10) / 10 : null;
+}
+
+// Pinta la pista bajo la tarea ("85 % de FTP (250 W) → 213 W ...") y la
+// duración estimada.
 function actualizarPista(bloque) {
-  const pista = bloque.querySelector('.pista-esfuerzo');
+  const caja = cajaUnidad(bloque);
+  const pista = caja.querySelector(':scope > .pista-esfuerzo');
+  const pistaDuracion = caja.querySelector('.pista-duracion');
   const calculo = calcularEsfuerzo(bloque);
+
+  const escrita = leerCampo(bloque, 'duracion_min');
+  const estimada = escrita ? null : estimarDuracion(bloque, calculo);
+  pistaDuracion.textContent = estimada !== null
+    ? `≈ ${formatearNumero(Math.round(estimada * 10) / 10)} min (estimada; se guardará así)`
+    : 'Con un % se estima sola.';
+
   pista.hidden = !calculo;
   if (!calculo) return;
   pista.classList.toggle('error', Boolean(calculo.error));
   if (calculo.error) { pista.textContent = calculo.error; return; }
 
   const tipo = TEST_POR_TABLA[calculo.test.tabla];
+  const tipoTarea = leerCampo(bloque, 'tipo');
   let destino;
   if (calculo.resultado.tipo === 'potencia') {
-    destino = leerCampo(bloque, 'potencia_w') ? 'Has escrito una potencia: se guardará la tuya.' : 'Se guardará como objetivo de potencia.';
+    destino = tipoTarea === 'potencia' && leerCampo(bloque, 'potencia_w')
+      ? 'Has escrito una potencia: se guardará la tuya.' : 'Se guardará como objetivo de potencia.';
   } else if (calculo.resultado.tipo === 'velocidad') {
-    destino = leerCampo(bloque, 'ritmo') ? 'Has escrito un ritmo: se guardará el tuyo.' : 'Se guardará como objetivo de ritmo.';
+    destino = tipoTarea === 'ritmo' && leerCampo(bloque, 'ritmo')
+      ? 'Has escrito un ritmo: se guardará el tuyo.' : 'Se guardará como objetivo de ritmo.';
   } else {
     destino = 'Es orientativo: el VO₂ no se guarda como objetivo.';
   }
@@ -338,10 +437,13 @@ function actualizarPista(bloque) {
 function alCambiarCampo(evento) {
   if (evento.target.name === 'dni_deportista') {
     formularioSesion.querySelectorAll('.tarea:not(.compuesta), .parte').forEach(actualizarPista);
+    formularioSesion.querySelectorAll('.tarea.compuesta').forEach(actualizarResumenPartes);
     return;
   }
   const bloque = evento.target.closest('.parte') || evento.target.closest('.tarea');
-  if (bloque) actualizarPista(bloque);
+  if (!bloque) return;
+  if (evento.type === 'change' && evento.target.dataset.campo === 'tipo') alElegirTipo(bloque);
+  if (!(bloque.classList.contains('tarea') && bloque.classList.contains('compuesta'))) actualizarPista(bloque);
   const tarea = evento.target.closest('.tarea');
   if (tarea && tarea.classList.contains('compuesta')) actualizarResumenPartes(tarea);
 }
@@ -352,21 +454,23 @@ formularioSesion.addEventListener('change', alCambiarCampo);
 // Si es compuesta, sus objetivos van en las partes ("partes": [...]) y su
 // duración es la suma de las partes.
 function leerTarea(bloque) {
+  const descanso = leerDescanso(bloque);
   const comun = {
     series: numeroONulo(leerCampo(bloque, 'series')) || 1,
-    descanso_s: numeroONulo(leerCampo(bloque, 'descanso_s')),
+    descanso_s: Number.isNaN(descanso) ? null : descanso,
   };
+  const errorDescanso = Number.isNaN(descanso) ? 'El descanso no es válido. Escríbelo como 2:00 (minutos:segundos) o en segundos.' : null;
   if (!bloque.classList.contains('compuesta')) {
     const unidad = leerUnidad(bloque);
-    return { ...unidad, tarea: { ...comun, ...unidad.tarea } };
+    return { ...unidad, errorEsfuerzo: errorDescanso || unidad.errorEsfuerzo, tarea: { ...comun, ...unidad.tarea } };
   }
   const partes = [...bloque.querySelectorAll('.parte')].map(leerUnidad);
   const duraciones = partes.map((p) => p.tarea.duracion_min);
   return {
-    errorEsfuerzo: partes.map((p) => p.errorEsfuerzo).find(Boolean),
+    errorEsfuerzo: errorDescanso || partes.map((p) => p.errorEsfuerzo).find(Boolean),
     tarea: {
       ...comun,
-      duracion_min: duraciones.every((d) => d > 0) ? duraciones.reduce((a, d) => a + d, 0) : null,
+      duracion_min: duraciones.every((d) => d > 0) ? Math.round(duraciones.reduce((a, d) => a + d, 0) * 10) / 10 : null,
       zona_entrenamiento: null, esfuerzo_pct: null, test_referencia: null,
     },
     objetivos: {},
@@ -374,45 +478,54 @@ function leerTarea(bloque) {
   };
 }
 
-// Lee duración, zona, % de esfuerzo y objetivos de una tarea simple o de
-// una parte de una compuesta.
+// Lee tipo, valor, % y duración de una tarea simple o de una parte. Solo
+// se guarda el valor del TIPO elegido (más el que se calcule con el %).
 function leerUnidad(bloque) {
-  const ritmo = leerRitmo(leerCampo(bloque, 'ritmo'));
+  const tipo = leerCampo(bloque, 'tipo');
   const calculo = calcularEsfuerzo(bloque);
   const conEsfuerzo = calculo && !calculo.error;
-  const datos = {
-    errorEsfuerzo: calculo && calculo.error,
-    tarea: {
-      duracion_min: numeroONulo(leerCampo(bloque, 'duracion_min')),
-      zona_entrenamiento: numeroONulo(leerCampo(bloque, 'zona_entrenamiento')),
-      esfuerzo_pct: conEsfuerzo ? calculo.pct : null,
-      test_referencia: conEsfuerzo ? calculo.test.tabla : null,
-    },
-    // Cada objetivo va a su propia tabla (tareas_distancia, etc.).
-    objetivos: {
-      tareas_distancia: leerCampo(bloque, 'distancia') &&
-        { distancia: Number(leerCampo(bloque, 'distancia')), unidad: leerCampo(bloque, 'unidad_distancia') },
-      tareas_potencia: leerCampo(bloque, 'potencia_w') &&
-        { potencia_w: Number(leerCampo(bloque, 'potencia_w')) },
-      tareas_tiempo: leerCampo(bloque, 'tiempo_s') &&
-        { tiempo_s: Number(leerCampo(bloque, 'tiempo_s')) },
-      tareas_ritmo: ritmo !== null &&
-        { ritmo, unidad: leerCampo(bloque, 'unidad_ritmo') },
-      tareas_frecuencia: leerCampo(bloque, 'frecuencia') &&
-        { frecuencia: Number(leerCampo(bloque, 'frecuencia')), unidad: leerCampo(bloque, 'unidad_frecuencia') },
-    },
-  };
+  const pct = conEsfuerzo ? calculo.pct : null;
+  let error = calculo && calculo.error;
 
-  // Objetivo calculado con el %, solo si no se escribió a mano.
-  if (conEsfuerzo && calculo.resultado.tipo === 'potencia' && !datos.objetivos.tareas_potencia) {
-    datos.objetivos.tareas_potencia = { potencia_w: calculo.resultado.vatios };
+  const objetivos = {};
+  if (tipo === 'distancia' && leerCampo(bloque, 'distancia')) {
+    objetivos.tareas_distancia = { distancia: Number(leerCampo(bloque, 'distancia')), unidad: leerCampo(bloque, 'unidad_distancia') };
   }
-  if (conEsfuerzo && calculo.resultado.tipo === 'velocidad' && !datos.objetivos.tareas_ritmo) {
-    datos.objetivos.tareas_ritmo = claveDeporte(calculo.deporte) === 'ciclismo'
+  if (tipo === 'potencia' && leerCampo(bloque, 'potencia_w')) {
+    objetivos.tareas_potencia = { potencia_w: Number(leerCampo(bloque, 'potencia_w')) };
+  }
+  if (tipo === 'tiempo' && leerCampo(bloque, 'tiempo')) {
+    const segundos = leerTiempo(leerCampo(bloque, 'tiempo'));
+    if (Number.isNaN(segundos) || !(segundos > 0)) error = error || 'El tiempo no es válido. Escríbelo como 4:00 (minutos:segundos).';
+    else objetivos.tareas_tiempo = { tiempo_s: Math.round(segundos) };
+  }
+  if (tipo === 'ritmo' && leerCampo(bloque, 'ritmo')) {
+    objetivos.tareas_ritmo = { ritmo: leerRitmo(leerCampo(bloque, 'ritmo')), unidad: leerCampo(bloque, 'unidad_ritmo') };
+  }
+  if (tipo === 'frecuencia' && leerCampo(bloque, 'frecuencia')) {
+    objetivos.tareas_frecuencia = { frecuencia: Number(leerCampo(bloque, 'frecuencia')), unidad: leerCampo(bloque, 'unidad_frecuencia') };
+  }
+  // Objetivo calculado con el %, solo si no se escribió a mano.
+  if (conEsfuerzo && calculo.resultado.tipo === 'potencia' && !objetivos.tareas_potencia) {
+    objetivos.tareas_potencia = { potencia_w: calculo.resultado.vatios };
+  }
+  if (conEsfuerzo && calculo.resultado.tipo === 'velocidad' && !objetivos.tareas_ritmo) {
+    objetivos.tareas_ritmo = claveDeporte(calculo.deporte) === 'ciclismo'
       ? { ritmo: calculo.resultado.kmh, unidad: 'km/h' }
       : { ritmo: Math.round(calculo.resultado.ritmoMinKm * 1000) / 1000, unidad: 'min/km' };
   }
-  return datos;
+
+  return {
+    errorEsfuerzo: error,
+    tarea: {
+      duracion_min: duracionDe(bloque),
+      // La zona (1-5) sale del %; si no hay %, se conserva la que tuviera.
+      zona_entrenamiento: pct ? zonaDePct(pct) : numeroONulo(leerCampo(bloque, 'zona_entrenamiento')),
+      esfuerzo_pct: pct,
+      test_referencia: conEsfuerzo ? calculo.test.tabla : null,
+    },
+    objetivos,
+  };
 }
 
 // Recorre los bloques en orden y devuelve una lista de pasos:

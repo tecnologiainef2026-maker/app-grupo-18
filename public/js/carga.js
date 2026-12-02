@@ -98,20 +98,21 @@ function intensidad(test, pct, deporte) {
 
 // Elige automáticamente el test sobre el que aplicar el % de una tarea
 // (las mismas reglas que NEXØ):
-//   · Ciclismo -> FTP si la tiene.
+//   · Tarea de potencia, o de ciclismo que no sea de ritmo -> FTP si la tiene.
 //   · Si no -> el test de velocidad cuya distancia o duración se parece más a
 //     la de la tarea (sprint 200 m, contrarreloj 2000 m o 30 min).
 //   · Sin distancia ni duración -> el test principal de su deporte.
 //   · Si no tiene tests de velocidad -> FTP y, en último caso, VO₂ máx.
 // Devuelve { test, motivo } o null si el deportista no tiene tests.
-function elegirTestReferencia(deportista, metros, segundos) {
+function elegirTestReferencia(deportista, metros, segundos, tipo) {
   const dni = deportista.dni_deportista;
   const deporte = claveDeporte(deportista.deporte);
   const ftp = ultimoTest(dni, 'test_ftp');
   const vo2 = ultimoTest(dni, 'test_vo2max');
   const velocidad = TESTS_VELOCIDAD.map((tabla) => ultimoTest(dni, tabla)).filter(Boolean);
 
-  if (deporte === 'ciclismo' && ftp) return { test: ftp, motivo: 'en ciclismo se usa la FTP' };
+  if (tipo === 'potencia' && ftp) return { test: ftp, motivo: 'la tarea es de potencia' };
+  if (deporte === 'ciclismo' && ftp && tipo !== 'ritmo') return { test: ftp, motivo: 'en ciclismo se usa la FTP' };
   if (velocidad.length) {
     const masParecido = (medida, valor) => velocidad.reduce((mejor, test) =>
       Math.abs(Math.log(valor / tamanoTest(test)[medida])) < Math.abs(Math.log(valor / tamanoTest(mejor)[medida])) ? test : mejor);
