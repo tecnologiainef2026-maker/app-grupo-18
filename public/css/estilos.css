@@ -516,7 +516,20 @@ legend { font: 500 12px var(--fuente); letter-spacing: .05em; text-transform: up
   .hoja-panel { animation: deslizar .18s ease-out; }
   @keyframes deslizar { from { transform: translateX(24px); opacity: .6; } }
 }
-.hoja-cerrar { position: sticky; top: 0; justify-self: end; margin-bottom: -14px; z-index: 1; }
+/* Barra fija del panel lateral con el botón "Cerrar". Ocupa todo el ancho
+   y tiene fondo, así lo que se desplaza pasa por debajo sin mezclarse. */
+.barra-hoja {
+  position: sticky;
+  top: -18px;                       /* compensa el padding-top del panel */
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  margin: -18px -22px 0;
+  padding: 12px 22px 10px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+@media (max-width: 600px) { .barra-hoja { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
 .contenido-hoja, .pila { display: grid; gap: 20px; min-width: 0; }
 .seccion-hoja { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--borde); padding-top: 18px; }
 .encabezado-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

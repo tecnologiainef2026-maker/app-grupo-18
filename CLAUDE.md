@@ -62,8 +62,13 @@ registro**:
   - `public/js/tests.js`: bloque de tests (apuntar con notas, historial, mini
     gráfica, borrar). Los tiempos (2000 m, sprint) se escriben como 7:05 y se guardan
     en segundos.
-  - `public/js/nueva-sesion.js`: formulario "Nueva sesión" (tareas, circuitos
-    y tareas compuestas con "+ Parte"; % de esfuerzo con pista de cálculo).
+  - `public/js/nueva-sesion.js`: formulario de sesión (tareas, circuitos y
+    tareas compuestas con "+ Parte"; % de esfuerzo con pista de cálculo).
+    Sirve para **crear y para editar** ("✎ Editar sesión" en el detalle):
+    al editar se actualiza la fila de `sesiones` y, solo si se han tocado
+    las tareas, se borran y se vuelven a crear (pide confirmación si el
+    deportista ya apuntó algo en ellas, porque eso se pierde; el resumen de
+    la sesión y la traza se mantienen). El deportista no se cambia al editar.
   - `public/js/sesion.js`: detalle de una sesión; el deportista registra lo
     realizado y el entrenador lo ve en solo lectura y puede eliminarla.
   - `public/js/app.js`: arranque, login, registro, ficha, pestañas (van en la

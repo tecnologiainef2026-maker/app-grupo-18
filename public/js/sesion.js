@@ -53,6 +53,7 @@ async function abrirSesion(idSesion, desdeFicha = false) {
   document.getElementById('sesion-titulo').textContent = 'Cargando…';
   document.getElementById('sesion-prescrita').textContent = '';
   document.getElementById('sesion-etiquetas').replaceChildren();
+  document.getElementById('acciones-entrenador').hidden = true;
   // Vaciar las gráficas de la sesión anterior mientras llegan los datos.
   for (const id of ['analisis-sesion', 'estructura-prevista']) {
     const seccion = document.getElementById(id);
@@ -266,6 +267,7 @@ function aplicarModo(rol, realizada) {
   document.getElementById('boton-guardar-realizado').hidden = soloLectura;
   document.getElementById('boton-eliminar-sesion').hidden = !soloLectura;
   document.getElementById('bloque-reloj').hidden = soloLectura;
+  document.getElementById('acciones-entrenador').hidden = !soloLectura;   // "✎ Editar sesión"
   document.getElementById('boton-todas-completadas').hidden = soloLectura;
   document.getElementById('ayuda-registro').textContent = soloLectura
     ? 'Debajo de cada tarea está lo que ha apuntado el deportista.'
@@ -368,6 +370,12 @@ document.getElementById('boton-eliminar-sesion').addEventListener('click', async
   if (estadoSesion.desdeFicha) abrirFichaDeportista(estadoSesion.dni);
   else cerrarHoja();
   pintarVistaActual();
+});
+
+// Editar la sesión (solo el entrenador): abre el formulario de
+// nueva-sesion.js con los datos de esta sesión ya rellenados.
+document.getElementById('boton-editar-sesion').addEventListener('click', () => {
+  abrirEditarSesion(estadoSesion.idSesion, estadoSesion.desdeFicha);
 });
 
 document.getElementById('volver-sesion').addEventListener('click', () => {

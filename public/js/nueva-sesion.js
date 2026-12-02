@@ -20,16 +20,20 @@ const plantillaCircuito = document.getElementById('plantilla-circuito');
 const plantillaParte = document.getElementById('plantilla-parte');
 const mensajeSesion = document.getElementById('mensaje-sesion');
 
-// Se puede abrir desde la ficha de un deportista (ya elegido) o desde
-// "Nueva sesión" en el panel o en Sesiones (hay que elegirlo).
-let nuevaSesionDesdeFicha = false;
+// El mismo formulario sirve para CREAR y para EDITAR una sesión.
+//   · Crear: desde la ficha de un deportista (ya elegido) o desde
+//     "Nueva sesión" en el panel o en Sesiones (hay que elegirlo).
+//   · Editar: desde el detalle de la sesión ("✎ Editar sesión").
+const edicion = {
+  idSesion: null,          // null = crear; un número = editar esa sesión
+  desdeFicha: false,       // de dónde se abrió (para el botón "volver")
+  tareasCambiadas: false,  // si al editar se ha tocado alguna tarea
+  conRealizado: false,     // si el deportista ya apuntó algo en las tareas
+  rellenando: false,       // true mientras se rellena el formulario (no cuenta como cambio)
+};
 
-function abrirNuevaSesion(dni = '', desdeFicha = false) {
-  if (!D.deportistas.length) {
-    avisar('Aún no tienes deportistas: cuando uno te elija como entrenador podrás prescribirle sesiones.', true);
-    return;
-  }
-  nuevaSesionDesdeFicha = desdeFicha;
+// Prepara el formulario vacío (para crear o para editar).
+function prepararFormularioSesion(dni, editar) {
   formularioSesion.reset();
   contenedorBloques.replaceChildren();
   ocultarMensaje(mensajeSesion);
@@ -41,16 +45,143 @@ function abrirNuevaSesion(dni = '', desdeFicha = false) {
     selector.append(new Option(deportista.nombre, deportista.dni_deportista));
   }
   selector.value = dni;
+  selector.disabled = editar;   // al editar no se cambia el deportista
 
+  document.getElementById('titulo-nueva-sesion').textContent = editar ? 'Editar sesión' : 'Nueva sesión';
+  document.getElementById('boton-guardar-sesion').textContent = editar ? 'Guardar cambios' : 'Guardar sesión';
+  document.getElementById('aviso-edicion').hidden = !editar;
+  document.getElementById('nota-deportista').hidden = !editar;
+  const volver = document.getElementById('volver-nueva-sesion');
+  volver.textContent = editar ? '← Volver a la sesión' : '← Volver a la ficha';
+  volver.hidden = !editar && !edicion.desdeFicha;
+}
+
+function abrirNuevaSesion(dni = '', desdeFicha = false) {
+  if (!D.deportistas.length) {
+    avisar('Aún no tienes deportistas: cuando uno te elija como entrenador podrás prescribirle sesiones.', true);
+    return;
+  }
+  Object.assign(edicion, { idSesion: null, desdeFicha, tareasCambiadas: false, conRealizado: false });
+  prepararFormularioSesion(dni, false);
   formularioSesion.elements.fecha.value = hoyISO();   // por defecto, hoy
-  document.getElementById('volver-nueva-sesion').hidden = !desdeFicha;
   anadirTarea(contenedorBloques);   // empezamos con una tarea vacía
   abrirHoja('vista-nueva-sesion');
 }
 
+// Editar: se carga la sesión con sus circuitos, tareas, partes y objetivos
+// y se rellena el formulario con ellos.
+async function abrirEditarSesion(idSesion, desdeFicha = false) {
+  const [sesion, circuitos, tareas] = await Promise.all([
+    clienteSupabase.from('sesiones')
+      .select('id_sesion, dni_deportista, fecha, hora, duracion_min, objetivo, rpe_previsto')
+      .eq('id_sesion', idSesion).single(),
+    clienteSupabase.from('circuitos').select('id_circuito, orden, series').eq('id_sesion', idSesion),
+    clienteSupabase.from('tareas')
+      .select('id_tarea, id_tarea_padre, orden, id_circuito, series, duracion_min, descanso_s, zona_entrenamiento, ' +
+        'esfuerzo_pct, test_referencia, tareas_distancia(*), tareas_potencia(*), tareas_tiempo(*), tareas_ritmo(*), ' +
+        'tareas_frecuencia(*), tareas_realizadas(id_tarea)')
+      .eq('id_sesion', idSesion).order('orden'),
+  ]);
+  const error = sesion.error || circuitos.error || tareas.error;
+  if (error) { avisar(traducirError(error), true); return; }
+
+  Object.assign(edicion, {
+    idSesion, desdeFicha, tareasCambiadas: false,
+    conRealizado: tareas.data.some((t) => uno(t.tareas_realizadas)),
+  });
+  prepararFormularioSesion(sesion.data.dni_deportista, true);
+  edicion.rellenando = true;
+  rellenarFormularioSesion(sesion.data, circuitos.data, tareas.data);
+  edicion.rellenando = false;
+  abrirHoja('vista-nueva-sesion');
+}
+
 document.getElementById('volver-nueva-sesion').addEventListener('click', () => {
-  abrirFichaDeportista(formularioSesion.elements.dni_deportista.value);
+  if (edicion.idSesion) abrirSesion(edicion.idSesion, edicion.desdeFicha);
+  else abrirFichaDeportista(formularioSesion.elements.dni_deportista.value);
 });
+
+// ---------------------------------------------------------------------
+// Rellenar el formulario con una sesión guardada (para editarla)
+// ---------------------------------------------------------------------
+function poner(bloque, campo, valor) {
+  bloque.querySelector(`[data-campo="${campo}"]`).value = valor ?? '';
+}
+
+// Duración, %, zona y objetivos de una tarea simple o de una parte.
+function rellenarUnidad(bloque, tarea) {
+  poner(bloque, 'duracion_min', tarea.duracion_min);
+  poner(bloque, 'esfuerzo_pct', tarea.esfuerzo_pct);
+  poner(bloque, 'zona_entrenamiento', tarea.zona_entrenamiento ?? '');
+  // Si el objetivo salió del % de esfuerzo, se deja vacío para que se
+  // vuelva a calcular (y se recalcule si cambias el %).
+  const calculado = !tarea.esfuerzo_pct ? null
+    : tarea.test_referencia === 'test_ftp' ? 'potencia'
+      : TESTS_VELOCIDAD.includes(tarea.test_referencia) ? 'ritmo' : null;
+  const distancia = uno(tarea.tareas_distancia);
+  if (distancia) { poner(bloque, 'distancia', distancia.distancia); poner(bloque, 'unidad_distancia', distancia.unidad); }
+  const potencia = uno(tarea.tareas_potencia);
+  if (potencia && calculado !== 'potencia') poner(bloque, 'potencia_w', potencia.potencia_w);
+  const tiempo = uno(tarea.tareas_tiempo);
+  if (tiempo) poner(bloque, 'tiempo_s', tiempo.tiempo_s);
+  const ritmo = uno(tarea.tareas_ritmo);
+  if (ritmo && calculado !== 'ritmo') { poner(bloque, 'ritmo', formatearRitmo(ritmo.ritmo, ritmo.unidad)); poner(bloque, 'unidad_ritmo', ritmo.unidad); }
+  const frecuencia = uno(tarea.tareas_frecuencia);
+  if (frecuencia) { poner(bloque, 'frecuencia', frecuencia.frecuencia); poner(bloque, 'unidad_frecuencia', frecuencia.unidad); }
+}
+
+function rellenarFormularioSesion(sesion, circuitos, tareas) {
+  const campos = formularioSesion.elements;
+  campos.fecha.value = sesion.fecha;
+  campos.hora.value = sesion.hora ? sesion.hora.slice(0, 5) : '';
+  campos.duracion_min.value = sesion.duracion_min ?? '';
+  campos.rpe_previsto.value = sesion.rpe_previsto ?? '';
+  campos.objetivo.value = sesion.objetivo ?? '';
+
+  const circuitoPorId = new Map(circuitos.map((c) => [c.id_circuito, c]));
+  const principales = tareas.filter((t) => !t.id_tarea_padre).sort((a, b) => a.orden - b.orden);
+  let circuitoActual = null, cajaCircuito = null;
+  for (const tarea of principales) {
+    // Las tareas seguidas del mismo circuito van dentro de su caja.
+    if (tarea.id_circuito !== circuitoActual) {
+      circuitoActual = tarea.id_circuito;
+      cajaCircuito = null;
+      if (tarea.id_circuito !== null) {
+        cajaCircuito = anadirCircuito(false);
+        poner(cajaCircuito, 'series', circuitoPorId.get(tarea.id_circuito)?.series ?? 1);
+      }
+    }
+    const bloque = anadirTarea(cajaCircuito ? cajaCircuito.querySelector('.tareas-circuito') : contenedorBloques);
+    poner(bloque, 'series', tarea.series ?? 1);
+    poner(bloque, 'descanso_s', tarea.descanso_s);
+    const partes = tareas.filter((t) => t.id_tarea_padre === tarea.id_tarea).sort((a, b) => a.orden - b.orden);
+    if (partes.length) {
+      for (const parte of partes) {
+        anadirParte(bloque);
+        rellenarUnidad(bloque.querySelector('.parte:last-child'), parte);
+      }
+      actualizarResumenPartes(bloque);
+    } else {
+      rellenarUnidad(bloque, tarea);
+    }
+  }
+  if (!principales.length) anadirTarea(contenedorBloques);
+  renumerarBloques();
+  formularioSesion.querySelectorAll('.tarea:not(.compuesta), .parte').forEach(actualizarPista);
+}
+
+// Cualquier cambio en las tareas (escribir, añadir o quitar) se apunta,
+// para no volver a guardarlas si no se han tocado.
+function marcarTareasCambiadas() {
+  if (!edicion.rellenando) edicion.tareasCambiadas = true;
+}
+contenedorBloques.addEventListener('input', marcarTareasCambiadas);
+contenedorBloques.addEventListener('change', marcarTareasCambiadas);
+contenedorBloques.addEventListener('click', (evento) => {
+  if (evento.target.closest('.boton-quitar, .boton-anadir-parte, .boton-anadir-tarea-circuito')) marcarTareasCambiadas();
+});
+document.getElementById('boton-anadir-tarea').addEventListener('click', marcarTareasCambiadas);
+document.getElementById('boton-anadir-circuito').addEventListener('click', marcarTareasCambiadas);
 
 // Añade una tarea dentro de "contenedor" (la sesión o un circuito).
 function anadirTarea(contenedor) {
@@ -69,6 +200,7 @@ function anadirTarea(contenedor) {
   });
   contenedor.append(tarea);
   renumerarBloques();
+  return tarea;
 }
 
 // ---------------------------------------------------------------------
@@ -108,7 +240,7 @@ function actualizarResumenPartes(tarea) {
     `total con ${series} ${series === 1 ? 'serie' : 'series'}${descanso ? ' y descansos' : ''}: ${formatearNumero(Math.round(total * 10) / 10)} min`;
 }
 
-function anadirCircuito() {
+function anadirCircuito(conTareas = true) {
   const circuito = plantillaCircuito.content.firstElementChild.cloneNode(true);
   const tareas = circuito.querySelector('.tareas-circuito');
   circuito.querySelector('.boton-quitar').addEventListener('click', () => {
@@ -118,12 +250,15 @@ function anadirCircuito() {
   circuito.querySelector('.boton-anadir-tarea-circuito')
     .addEventListener('click', () => anadirTarea(tareas));
   contenedorBloques.append(circuito);
-  anadirTarea(tareas);   // un circuito empieza con una tarea
-  anadirTarea(tareas);   // ...y otra, que un circuito de una sola tarea es raro
+  if (conTareas) {
+    anadirTarea(tareas);   // un circuito empieza con una tarea
+    anadirTarea(tareas);   // ...y otra, que un circuito de una sola tarea es raro
+  }
+  return circuito;
 }
 
 document.getElementById('boton-anadir-tarea').addEventListener('click', () => anadirTarea(contenedorBloques));
-document.getElementById('boton-anadir-circuito').addEventListener('click', anadirCircuito);
+document.getElementById('boton-anadir-circuito').addEventListener('click', () => anadirCircuito());
 
 // Pone "Tarea 1", "Tarea 2"... y "Circuito 1"... en el orden de la página.
 function renumerarBloques() {
@@ -327,20 +462,35 @@ formularioSesion.addEventListener('submit', async (evento) => {
     return;
   }
 
+  // Al editar, si el deportista ya apuntó algo en las tareas y se van a
+  // guardar de nuevo, se pide confirmación.
+  if (edicion.idSesion && edicion.tareasCambiadas && edicion.conRealizado) {
+    const seguro = confirm('El deportista ya ha apuntado lo realizado en alguna tarea. Si guardas los cambios ' +
+      'en las tareas, se borrará lo que apuntó en cada tarea (el resumen de la sesión, sus comentarios y el ' +
+      'archivo del reloj se mantienen). ¿Guardar igualmente?');
+    if (!seguro) return;
+  }
+
   bloquearFormulario(formularioSesion, true);
-  const error = await guardarSesion(pasos);
+  const error = edicion.idSesion ? await guardarCambiosSesion(pasos) : await guardarSesion(pasos);
   bloquearFormulario(formularioSesion, false);
 
   if (error) {
-    mostrarMensaje(mensajeSesion, traducirError(error));
+    mostrarMensaje(mensajeSesion, traducirError(error) + (edicion.idSesion && edicion.tareasCambiadas
+      ? ' Puede que las tareas se hayan quedado a medias: revisa el formulario y vuelve a pulsar «Guardar cambios».' : ''));
     return;
   }
   const dni = formularioSesion.elements.dni_deportista.value;
   await cargarDatos();
-  avisar('Sesión guardada');
-  if (nuevaSesionDesdeFicha) abrirFichaDeportista(dni);
-  else cerrarHoja();
   pintarVistaActual();
+  if (edicion.idSesion) {
+    avisar('Sesión actualizada');
+    abrirSesion(edicion.idSesion, edicion.desdeFicha);
+    return;
+  }
+  avisar('Sesión guardada');
+  if (edicion.desdeFicha) abrirFichaDeportista(dni);
+  else cerrarHoja();
 });
 
 // Guarda la sesión paso a paso. Si algo falla a mitad, borra la sesión
@@ -364,30 +514,66 @@ async function guardarSesion(pasos) {
   const idSesion = sesion.data.id_sesion;
 
   try {
-    let ordenTarea = 0;
-    let ordenCircuito = 0;
-
-    for (const paso of pasos) {
-      if (paso.tipo === 'tarea') {
-        await guardarTarea(idSesion, null, ++ordenTarea, paso.datos);
-        continue;
-      }
-      // 2. Un circuito y, dentro, sus tareas.
-      const circuito = await clienteSupabase.from('circuitos').insert({
-        id_sesion: idSesion,
-        orden: ++ordenCircuito,
-        series: paso.series,
-      }).select('id_circuito').single();
-      if (circuito.error) throw circuito.error;
-
-      for (const datosTarea of paso.tareas) {
-        await guardarTarea(idSesion, circuito.data.id_circuito, ++ordenTarea, datosTarea);
-      }
-    }
+    await guardarPasos(idSesion, pasos);
     return null;
   } catch (error) {
     await clienteSupabase.from('sesiones').delete().eq('id_sesion', idSesion);
     return error;
+  }
+}
+
+// 2. Circuitos y tareas de una sesión, en orden. Lanza (throw) el error si
+//    algo falla. Se usa al crear y al editar.
+async function guardarPasos(idSesion, pasos) {
+  let ordenTarea = 0;
+  let ordenCircuito = 0;
+  for (const paso of pasos) {
+    if (paso.tipo === 'tarea') {
+      await guardarTarea(idSesion, null, ++ordenTarea, paso.datos);
+      continue;
+    }
+    // Un circuito y, dentro, sus tareas.
+    const circuito = await clienteSupabase.from('circuitos').insert({
+      id_sesion: idSesion,
+      orden: ++ordenCircuito,
+      series: paso.series,
+    }).select('id_circuito').single();
+    if (circuito.error) throw circuito.error;
+
+    for (const datosTarea of paso.tareas) {
+      await guardarTarea(idSesion, circuito.data.id_circuito, ++ordenTarea, datosTarea);
+    }
+  }
+}
+
+// Guardar los cambios de una sesión que ya existía. Devuelve el error, o
+// null si todo fue bien.
+async function guardarCambiosSesion(pasos) {
+  const datos = new FormData(formularioSesion);
+  // 1. Los datos de la sesión (update = modificar la fila que ya existe).
+  const { error } = await clienteSupabase.from('sesiones').update({
+    fecha: datos.get('fecha'),
+    hora: valorONulo(datos.get('hora')),
+    duracion_min: numeroONulo(datos.get('duracion_min')),
+    rpe_previsto: numeroONulo(datos.get('rpe_previsto')),
+    objetivo: valorONulo(datos.get('objetivo')),
+  }).eq('id_sesion', edicion.idSesion);
+  if (error) return error;
+  if (!edicion.tareasCambiadas) return null;   // las tareas no se han tocado
+
+  // 2. Si se han tocado las tareas: se borran las antiguas y se guardan las
+  //    del formulario. Al borrar una tarea se borran en cascada sus partes,
+  //    sus objetivos y lo apuntado en ella (ON DELETE CASCADE).
+  try {
+    const tareasViejas = await clienteSupabase.from('tareas').delete().eq('id_sesion', edicion.idSesion);
+    if (tareasViejas.error) throw tareasViejas.error;
+    const circuitosViejos = await clienteSupabase.from('circuitos').delete().eq('id_sesion', edicion.idSesion);
+    if (circuitosViejos.error) throw circuitosViejos.error;
+    await guardarPasos(edicion.idSesion, pasos);
+    edicion.tareasCambiadas = false;
+    return null;
+  } catch (errorTareas) {
+    return errorTareas;
   }
 }
 

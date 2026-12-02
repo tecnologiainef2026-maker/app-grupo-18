@@ -194,7 +194,11 @@
   <div class="hoja" id="hoja" hidden>
     <div class="hoja-fondo" data-cerrar-hoja></div>
     <div class="hoja-panel" role="dialog" aria-modal="true">
-      <button class="boton-secundario boton-pequeno hoja-cerrar" type="button" data-cerrar-hoja>Cerrar ✕</button>
+      <!-- Barra fija arriba: el contenido pasa por DEBAJO de ella (con fondo),
+           así el botón no tapa los títulos al desplazarse. -->
+      <div class="barra-hoja">
+        <button class="boton-secundario boton-pequeno" type="button" data-cerrar-hoja>Cerrar ✕</button>
+      </div>
 
       <!-- HOJA (entrenador): ficha de un deportista -->
       <section id="hoja-deportista" class="contenido-hoja" hidden>
@@ -261,11 +265,13 @@
         <button id="volver-nueva-sesion" class="enlace-volver" type="button" hidden>← Volver a la ficha</button>
         <div>
           <span class="antetitulo">Sesión</span>
-          <h2>Nueva sesión</h2>
+          <h2 id="titulo-nueva-sesion">Nueva sesión</h2>
+          <p id="aviso-edicion" class="ayuda" hidden>Cambia lo que quieras y pulsa «Guardar cambios».
+            Si cambias las tareas, se guardan de nuevo tal y como queden aquí.</p>
         </div>
 
         <form id="formulario-sesion">
-          <label>Deportista
+          <label>Deportista <small id="nota-deportista" hidden>(no se puede cambiar al editar)</small>
             <select name="dni_deportista" required></select>
           </label>
           <div class="fila">
@@ -300,7 +306,7 @@
           </div>
 
           <div class="acciones-formulario">
-            <button type="submit">Guardar sesión</button>
+            <button type="submit" id="boton-guardar-sesion">Guardar sesión</button>
           </div>
         </form>
         <p id="mensaje-sesion" class="mensaje" role="alert" hidden></p>
@@ -314,6 +320,10 @@
           <h2 id="sesion-titulo"></h2>
           <p id="sesion-prescrita" class="atenuado"></p>
           <div id="sesion-etiquetas" class="fila-acciones"></div>
+          <!-- Solo el entrenador -->
+          <div id="acciones-entrenador" class="fila-acciones" style="margin-top:10px" hidden>
+            <button type="button" id="boton-editar-sesion" class="boton-secundario boton-pequeno">✎ Editar sesión</button>
+          </div>
         </div>
 
         <!-- Fase 3: gráficas (las pinta analisis.js) -->
