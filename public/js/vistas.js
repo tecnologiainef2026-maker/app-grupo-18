@@ -371,7 +371,9 @@ function pintarMiFicha() {
         ? `Aceptaste la <a href="/privacidad.html" target="_blank" rel="noopener">política de privacidad</a> el ${esc(formatearFecha(d.consentimiento_fecha.slice(0, 10)))}.`
         : '<a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>'}
         Para retirar tu consentimiento o pedir que borremos tus datos, escribe a tecnologiainef2026@gmail.com.</p>
-    </div>`;
+    </div>
+    <div class="tarjeta pila" id="bloque-garmin"></div>`;
+  pintarBloqueGarmin();   // garmin.js
 }
 
 // Formulario "Editar mi ficha" en el panel lateral.

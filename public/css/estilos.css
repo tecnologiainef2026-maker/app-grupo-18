@@ -749,3 +749,12 @@ textarea { resize: vertical; min-height: 60px; }
 }
 .consentimiento input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--acento); }
 .lista-resumen { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 13.5px; }
+
+/* Garmin (garmin.js): actividades recibidas sin sesión, en "Mi ficha" */
+.lista-garmin { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.actividad-garmin { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; }
+.actividad-garmin > div { flex: 1 1 200px; }
+.actividad-garmin select { flex: 1 1 180px; width: auto; }
+#mensaje-garmin { margin-top: 10px; }
+#bloque-garmin { margin-top: 16px; }

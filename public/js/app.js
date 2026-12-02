@@ -291,6 +291,7 @@ function entrarEnLaApp() {
     .map(([clave, nombre]) => `<a href="#${clave}" data-pestana="${clave}">${nombre}</a>`)
     .join('');
   irAPestanaDeLaDireccion();
+  alEntrarGarmin();   // garmin.js: aviso de la vuelta de Garmin y actividades nuevas
 }
 
 // Lee la pestaña de la dirección (#sesiones) y la enseña.

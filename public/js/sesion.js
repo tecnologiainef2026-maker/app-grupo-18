@@ -98,6 +98,7 @@ async function abrirSesion(idSesion, desdeFicha = false) {
 
   const registro = uno(sesion.data.sesiones_realizadas);
   pintarCabecera(sesion.data);
+  prepararEnvioGarmin(sesion.data);   // garmin.js: "⌚ Enviar a Garmin"
   pintarTareas(principales, circuitos.data, partesPorTarea);
   pintarGraficas(sesion.data, tareas.data, registro);
   prepararReloj(registro);

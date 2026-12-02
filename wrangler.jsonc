@@ -2,8 +2,26 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "app-grupo-18",
   "compatibility_date": "2026-09-01",
+  // Programa del servidor: solo atiende /garmin/... (conexión con Garmin).
+  "main": "worker/index.js",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Estas direcciones las atiende el programa; todo lo demás, la página.
+    "run_worker_first": ["/garmin/*"]
+  },
+  // Almacén clave-valor de Cloudflare: tokens de Garmin y actividades
+  // pendientes de recoger (ver worker/index.js).
+  "kv_namespaces": [
+    { "binding": "GARMIN", "id": "15ab6113a5904b0bace6c4259f0d9a92" }
+  ],
+  // Datos PÚBLICOS (los mismos que public/js/config.js). Los secretos de
+  // Garmin (GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET) NO van aquí: se
+  // guardan en Cloudflare → Workers → app-grupo-18 → Settings → Variables
+  // and Secrets, como "Secret".
+  "vars": {
+    "SUPABASE_URL": "https://kytabvdzigbwlsefyomh.supabase.co",
+    "SUPABASE_CLAVE_PUBLICA": "sb_publishable_WyO2rHstbIOX-rCKJDUnSQ_cSQV9TVe"
   }
 }

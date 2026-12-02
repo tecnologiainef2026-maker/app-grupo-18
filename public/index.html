@@ -367,6 +367,11 @@
           <div id="acciones-entrenador" class="fila-acciones" style="margin-top:10px" hidden>
             <button type="button" id="boton-editar-sesion" class="boton-secundario boton-pequeno">✎ Editar sesión</button>
           </div>
+          <!-- Deportista y entrenador: mandar la sesión al reloj (garmin.js) -->
+          <div id="acciones-garmin" class="fila-acciones" style="margin-top:10px" hidden>
+            <button type="button" id="boton-enviar-garmin" class="boton-secundario boton-pequeno">⌚ Enviar a Garmin</button>
+          </div>
+          <p id="mensaje-garmin" class="mensaje" role="status" hidden></p>
         </div>
 
         <!-- Fase 3: gráficas (las pinta analisis.js) -->
@@ -587,6 +592,7 @@
   <script src="/js/sesion.js"></script>
   <script src="/js/nueva-sesion.js"></script>
   <script src="/js/vistas.js"></script>
+  <script src="/js/garmin.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

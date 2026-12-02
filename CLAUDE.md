@@ -81,6 +81,13 @@ registro**:
   - `public/js/app.js`: arranque, login, registro, ficha, pestañas (van en la
     dirección: `#panel`, `#sesiones`…), panel lateral y tema. Se carga el
     último porque es el que pone la app en marcha.
+  - `public/js/garmin.js`: Garmin en el navegador. En "Mi ficha"
+    (deportista) conectar / desconectar Garmin y asignar o descartar las
+    actividades recibidas que no tienen sesión; al entrar, el deportista
+    recoge sus actividades nuevas y se guardan solas en la sesión de ese
+    día si hay **una** sin registrar (como lo realizado + `traza`); en el
+    detalle de una sesión de hoy o futura, "⌚ Enviar a Garmin" (deportista
+    y entrenador).
   - `public/privacidad.html`: **política de privacidad** (español e inglés),
     adaptada del artefacto del grupo a la app real. Enlazada desde el pie de
     todas las pantallas.
@@ -93,6 +100,28 @@ registro**:
   con assets estáticos; funciona igual que Cloudflare Pages). Cada push a
   `main` se publica solo. La configuración está en `wrangler.jsonc`.
   Dirección: https://app-grupo-18.tecnologiainef2026.workers.dev
+- **Garmin Connect** (programa de desarrolladores, plan *Starter*, OAuth
+  2.0 con PKCE, **Activity API** y **Training API**; la documentación de
+  Garmin es confidencial y no está en el repo). Como Garmin exige que el
+  Client Secret esté en un servidor, el Worker tiene un programa,
+  `worker/index.js`, que **solo** atiende `/garmin/...`
+  (`run_worker_first` en `wrangler.jsonc`); el resto lo sirve Cloudflare
+  como siempre. Guarda en el almacén **KV `GARMIN`** (Cloudflare) los
+  tokens de cada deportista (nunca llegan al navegador), las actividades
+  que Garmin empuja a `/garmin/push` (30 días, sin coordenadas GPS) y el
+  último entrenamiento enviado de cada sesión. Sabe quién llama comprobando
+  el JWT de Supabase con la clave pública y lee las sesiones **con ese
+  JWT** (las RLS deciden): no usa la secret key. Secretos en Cloudflare
+  (Settings → Variables and Secrets): `GARMIN_CLIENT_ID` y
+  `GARMIN_CLIENT_SECRET`. En el portal de Garmin: redirect
+  `/garmin/callback` y, en la herramienta de *endpoints*, `/garmin/push`
+  para *activity details*, *deregistrations* y *user permissions*.
+  Sesión → entrenamiento de Garmin: distancia/tiempo/duración = duración
+  del paso; ritmo/potencia/frecuencia = objetivo con rango (±3 % / ±5 %);
+  series = "repetir N" con descanso; las partes de una compuesta van
+  dentro; un circuito = "repetir N" con sus tareas (sus series, en línea).
+  Piragüismo no existe en la Training API: se envía como `GENERIC`
+  (constante `DEPORTE_GARMIN`). Máximo 100 pasos.
 - **Login (Supabase Auth):** correo y contraseña (mínimo 8 caracteres). La
   Site URL y las Redirect URLs de Supabase apuntan a la dirección de arriba.
   **"Confirm email" está DESACTIVADO** para poder probar sin límite de
