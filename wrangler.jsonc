@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "app-grupo-18",
   "compatibility_date": "2026-09-01",
+  // Al publicar, no borrar las variables creadas en el panel de Cloudflare
+  // (por si alguna se guarda como "Text" en vez de "Secret").
+  "keep_vars": true,
   // Programa del servidor: solo atiende /garmin/... (conexión con Garmin).
   "main": "worker/index.js",
   "assets": {

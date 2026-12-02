@@ -47,6 +47,7 @@ const AVISOS_VUELTA_GARMIN = {
   cancelado: ['No se ha conectado Garmin: has cancelado el permiso.', true],
   caducado: ['La conexión con Garmin ha caducado. Inténtalo otra vez.', true],
   error: ['No se ha podido conectar con Garmin. Inténtalo otra vez.', true],
+  config: ['La conexión con Garmin no está configurada en el servidor. Avisa a quien administra la app.', true],
 };
 
 function avisoVueltaGarmin() {

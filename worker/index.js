@@ -143,11 +143,26 @@ const uno = (x) => (Array.isArray(x) ? x[0] || null : x || null);
 // ---------------------------------------------------------------------
 // Tokens de Garmin
 // ---------------------------------------------------------------------
+// Client ID y Client Secret de los secretos de Cloudflare. Se les quitan
+// los espacios y saltos de línea que se cuelan al copiar y pegar. Si
+// faltan, se avisa claramente en vez de mandar "undefined" a Garmin.
+function credenciales(env) {
+  const id = String(env.GARMIN_CLIENT_ID || '').trim();
+  const secreto = String(env.GARMIN_CLIENT_SECRET || '').trim();
+  const faltan = [!id && 'GARMIN_CLIENT_ID', !secreto && 'GARMIN_CLIENT_SECRET'].filter(Boolean);
+  if (faltan.length) {
+    throw new ErrorApp(`La conexión con Garmin no está configurada: falta ${faltan.join(' y ')} en Cloudflare ` +
+      '(Workers → app-grupo-18 → Settings → Variables and Secrets, de tipo Secret).', 503);
+  }
+  return { id, secreto };
+}
+
 async function pedirToken(env, campos) {
+  const { id, secreto } = credenciales(env);
   const respuesta = await fetch(GARMIN_TOKEN, {
     method: 'POST',
     headers: {
-      Authorization: `Basic ${btoa(`${env.GARMIN_CLIENT_ID}:${env.GARMIN_CLIENT_SECRET}`)}`,
+      Authorization: `Basic ${btoa(`${id}:${secreto}`)}`,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: new URLSearchParams(campos),
@@ -218,6 +233,7 @@ async function errorGarmin(respuesta, que) {
 // ---------------------------------------------------------------------
 async function conectar(request, env, url) {
   const usuario = await usuarioDe(request, env);
+  const { id: clientId } = credenciales(env);
   const ficha = await consultar(env, usuario, `deportistas?usuario_id=eq.${usuario.id}&select=dni_deportista`);
   if (!ficha.length) throw new ErrorApp('Solo los deportistas pueden conectar su cuenta de Garmin.', 403);
 
@@ -232,7 +248,7 @@ async function conectar(request, env, url) {
   const destino = new URL(GARMIN_AUTORIZAR);
   destino.search = new URLSearchParams({
     response_type: 'code',
-    client_id: env.GARMIN_CLIENT_ID,
+    client_id: clientId,
     code_challenge: desafio,
     code_challenge_method: 'S256',
     redirect_uri: `${url.origin}/garmin/callback`,
@@ -251,7 +267,9 @@ async function volverDeGarmin(request, env, url) {
   if (!inicio) return volver('caducado');
   if (!codigo) return volver('cancelado');
 
-  const token = await pedirToken(env, {
+  let token;
+  try { credenciales(env); } catch { return volver('config'); }
+  token = await pedirToken(env, {
     grant_type: 'authorization_code',
     code: codigo,
     code_verifier: inicio.verificador,
@@ -495,7 +513,8 @@ function contarPasos(pasos) {
 // Garmin exige responder 200 enseguida (antes de 30 s) y procesar después:
 // para eso está ctx.waitUntil.
 async function recibirDeGarmin(request, env, ctx) {
-  if (request.headers.get('garmin-client-id') !== env.GARMIN_CLIENT_ID) return json({ error: 'No autorizado.' }, 401);
+  const clientId = String(env.GARMIN_CLIENT_ID || '').trim();
+  if (!clientId || (request.headers.get('garmin-client-id') || '').trim() !== clientId) return json({ error: 'No autorizado.' }, 401);
   let cuerpo;
   try { cuerpo = await request.json(); } catch { return json({ error: 'JSON no válido.' }, 400); }
   ctx.waitUntil(procesarPush(env, cuerpo).catch((e) => console.error('push', e)));
