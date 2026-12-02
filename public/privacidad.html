@@ -56,7 +56,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
 
   <article id="es" lang="es">
     <h1>Política de privacidad</h1>
-    <p class="meta">Última actualización: 2 de diciembre de 2026</p>
+    <p class="meta">Última actualización: 2 de diciembre de 2026 (versión 2: conexión con Garmin Connect)</p>
     <div class="sum">
       <strong>En resumen</strong>
       <ul>
@@ -64,11 +64,12 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
         <li>Solo usamos tus datos para planificar y seguir tu entrenamiento.</li>
         <li>Cada deportista ve únicamente sus propios datos; también los ve el entrenador que él o ella elige.</li>
         <li>No vendemos tus datos, no hay publicidad y no se usan para entrenar modelos de inteligencia artificial.</li>
+        <li>Si conectas tu cuenta de Garmin Connect, solo la usamos para enviar tus sesiones al reloj e importar las actividades que hagas. Puedes desconectarla cuando quieras.</li>
         <li>Puedes corregir tu ficha cuando quieras y pedir que borremos tus datos.</li>
       </ul>
     </div>
     <ul class="toc">
-      <li><a href="#es-1">Responsables</a></li><li><a href="#es-2">Datos</a></li><li><a href="#es-3">Finalidad</a></li><li><a href="#es-4">Base legal</a></li><li><a href="#es-5">Quién accede</a></li><li><a href="#es-6">Proveedores</a></li><li><a href="#es-7">Conservación</a></li><li><a href="#es-8">Tus derechos</a></li>
+      <li><a href="#es-1">Responsables</a></li><li><a href="#es-2">Datos</a></li><li><a href="#es-3">Finalidad</a></li><li><a href="#es-4">Base legal</a></li><li><a href="#es-5">Quién accede</a></li><li><a href="#es-6">Proveedores</a></li><li><a href="#es-garmin">Garmin</a></li><li><a href="#es-7">Conservación</a></li><li><a href="#es-8">Tus derechos</a></li>
     </ul>
 
     <h2 id="es-1">1. Responsables del tratamiento</h2>
@@ -85,6 +86,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
       <li><b>Ficha del entrenador:</b> nombre, DNI, correo y especialidad. El DNI y el correo solo los ve el propio entrenador; los deportistas solo ven su nombre y su especialidad.</li>
       <li><b>Entrenamiento:</b> sesiones y tareas planificadas, resultados de tests de rendimiento (FTP, VO₂ máx, contrarrelojes, sprint) con sus notas, esfuerzo percibido (RPE), lo realizado en cada sesión (duración, frecuencia cardiaca, ritmo, potencia, distancia) y los comentarios que escribas.</li>
       <li><b>Archivo del reloj</b>, solo si lo subes (GPX o TCX): el archivo se lee en tu navegador y solo guardamos un resumen de unos 480 puntos con tiempo, distancia, frecuencia cardiaca, potencia y altitud. <b>No guardamos el recorrido GPS</b> (las coordenadas) ni el archivo original.</li>
+      <li><b>Garmin Connect</b>, solo si conectas tu cuenta: los datos de las actividades que registres con tu dispositivo Garmin (tipo de actividad, fecha, duración, distancia, frecuencia cardiaca, ritmo o velocidad, potencia, cadencia y altitud) y el permiso (token) que Garmin nos da para acceder a ellos. Ver el apartado «Conexión con Garmin Connect».</li>
       <li><b>Consentimiento:</b> la versión de esta política que aceptaste y la fecha en que lo hiciste.</li>
     </ul>
     <p>La frecuencia cardiaca y otros datos fisiológicos se consideran datos relativos a la salud según el RGPD.</p>
@@ -95,6 +97,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
       <li>Planificar sesiones y calcular las intensidades a partir de tus tests.</li>
       <li>Registrar lo que has hecho y compararlo con lo planificado.</li>
       <li>Calcular tu carga de entrenamiento y mostrar su evolución.</li>
+      <li>Si conectas Garmin: enviar las sesiones planificadas a tu calendario de Garmin Connect e importar tus actividades para rellenar lo realizado.</li>
     </ul>
     <p>No usamos tus datos para publicidad, no los vendemos ni los cedemos, no elaboramos perfiles comerciales y no los usamos para entrenar modelos de inteligencia artificial.</p>
 
@@ -107,28 +110,40 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
     <h2 id="es-6">6. Proveedores que tratan los datos</h2>
     <ul>
       <li><b>Supabase:</b> guarda la base de datos y gestiona las cuentas (correo y contraseña). Los datos se almacenan en la Unión Europea (Irlanda).</li>
-      <li><b>Cloudflare:</b> aloja y sirve la página web de la aplicación.</li>
+      <li><b>Cloudflare:</b> aloja y sirve la página web de la aplicación. Si conectas Garmin, su servidor también recibe de Garmin tus actividades, guarda el permiso de acceso a tu cuenta y envía a Garmin tus sesiones.</li>
+      <li><b>Garmin:</b> si conectas tu cuenta, Garmin recibe las sesiones que te enviamos y nos envía tus actividades. Lo que Garmin hace con tus datos se rige por su propia política de privacidad.</li>
       <li><b>Google Fonts y jsDelivr:</b> al abrir la aplicación, tu navegador descarga de ellos los tipos de letra y una librería de programación; como en cualquier web, reciben tu dirección IP para poder enviártelos.</li>
     </ul>
     <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo. En ese caso, la transferencia se ampara en las garantías previstas en el RGPD que ofrecen estos proveedores, como las cláusulas contractuales tipo de la Comisión Europea.</p>
 
-    <h2 id="es-7">7. Cuánto tiempo los conservamos</h2>
+    <h2 id="es-garmin">7. Conexión con Garmin Connect</h2>
+    <p>Conectar tu cuenta de Garmin es voluntario: la aplicación funciona igual sin ella. Si la conectas:</p>
+    <ul>
+      <li><b>Cómo la usamos:</b> enviamos a tu calendario de Garmin Connect las sesiones que te planifica tu entrenador, para que puedas seguirlas en el reloj, e importamos las actividades que registres para guardarlas como lo realizado en la sesión de ese día. Igual que con el archivo del reloj, guardamos un resumen de la actividad y <b>no guardamos el recorrido GPS</b>.</li>
+      <li><b>Quién los ve:</b> tú y el entrenador que hayas elegido, como el resto de tus datos de entrenamiento.</li>
+      <li><b>Quién los trata:</b> Garmin, Cloudflare y Supabase, como se explica en el apartado 6. Nadie más.</li>
+      <li><b>No los vendemos</b> ni los compartimos con ningún tercero, y no los usamos para publicidad.</li>
+      <li><b>Inteligencia artificial:</b> ningún sistema de inteligencia artificial procesa tus datos de Garmin, y no se usan para entrenar, evaluar ni mejorar modelos de inteligencia artificial.</li>
+      <li><b>Desconectar:</b> puedes retirar el permiso en cualquier momento desde la configuración de aplicaciones conectadas de Garmin Connect. A partir de ese momento no recibiremos nuevos datos de Garmin.</li>
+      <li><b>Acceder, corregir, borrar o exportar:</b> ves y corriges las actividades importadas en la propia aplicación, y puedes pedirnos una copia o que las borremos escribiendo a <span class="mail">tecnologiainef2026@gmail.com</span> (ver el apartado 9).</li>
+    </ul>
+    <h2 id="es-7">8. Cuánto tiempo los conservamos</h2>
     <p>Mientras formes parte del grupo de entrenamiento. Si lo dejas, retiras tu consentimiento o pides la supresión, borraremos tus datos en un plazo máximo de 30 días.</p>
 
-    <h2 id="es-8">8. Tus derechos</h2>
+    <h2 id="es-8">9. Tus derechos</h2>
     <p>Puedes corregir los datos de tu ficha tú mismo desde «Mi ficha». También puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición, y retirar tu consentimiento, escribiendo a <span class="mail">tecnologiainef2026@gmail.com</span>. Responderemos en un plazo máximo de un mes.</p>
     <p>Si crees que no hemos atendido bien tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos: <a href="https://www.aepd.es">www.aepd.es</a>.</p>
 
-    <h2>9. Menores</h2>
+    <h2>10. Menores</h2>
     <p>La aplicación está dirigida a deportistas mayores de 18 años.</p>
 
-    <h2>10. Cambios</h2>
+    <h2>11. Cambios</h2>
     <p>Si cambiamos esta política, actualizaremos la fecha de arriba y la aplicación te pedirá que la aceptes de nuevo.</p>
   </article>
 
   <article id="en" lang="en" hidden>
     <h1>Privacy policy</h1>
-    <p class="meta">Last updated: 2 December 2026</p>
+    <p class="meta">Last updated: 2 December 2026 (version 2: Garmin Connect integration)</p>
     <div class="sum">
       <strong>In short</strong>
       <ul>
@@ -136,11 +151,12 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
         <li>We only use your data to plan and monitor your training.</li>
         <li>Each athlete sees only their own data; the coach they choose can see it too.</li>
         <li>We do not sell your data, there is no advertising, and it is not used to train artificial intelligence models.</li>
+        <li>If you connect your Garmin Connect account, we only use it to send your sessions to your device and import the activities you record. You can disconnect it at any time.</li>
         <li>You can correct your profile at any time and ask us to delete your data.</li>
       </ul>
     </div>
     <ul class="toc">
-      <li><a href="#en-1">Controllers</a></li><li><a href="#en-2">Data</a></li><li><a href="#en-3">Purpose</a></li><li><a href="#en-4">Legal basis</a></li><li><a href="#en-5">Access</a></li><li><a href="#en-6">Providers</a></li><li><a href="#en-7">Retention</a></li><li><a href="#en-8">Your rights</a></li>
+      <li><a href="#en-1">Controllers</a></li><li><a href="#en-2">Data</a></li><li><a href="#en-3">Purpose</a></li><li><a href="#en-4">Legal basis</a></li><li><a href="#en-5">Access</a></li><li><a href="#en-6">Providers</a></li><li><a href="#en-garmin">Garmin</a></li><li><a href="#en-7">Retention</a></li><li><a href="#en-8">Your rights</a></li>
     </ul>
 
     <h2 id="en-1">1. Data controllers</h2>
@@ -157,6 +173,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
       <li><b>Coach profile:</b> name, national ID number, email and specialty. The ID number and email are only visible to the coach; athletes only see the coach's name and specialty.</li>
       <li><b>Training:</b> planned sessions and tasks, performance test results (FTP, VO₂ max, time trials, sprint) with their notes, rating of perceived exertion (RPE), what was completed in each session (duration, heart rate, pace, power, distance) and any comments you write.</li>
       <li><b>Watch file</b>, only if you upload one (GPX or TCX): the file is read in your browser and we only keep a summary of about 480 points with time, distance, heart rate, power and altitude. <b>We do not keep the GPS track</b> (the coordinates) or the original file.</li>
+      <li><b>Garmin Connect</b>, only if you connect your account: data from the activities you record with your Garmin device (activity type, date, duration, distance, heart rate, pace or speed, power, cadence and altitude) and the permission (token) Garmin gives us to access it. See "Garmin Connect integration".</li>
       <li><b>Consent:</b> the version of this policy you accepted and the date you did so.</li>
     </ul>
     <p>Heart rate and other physiological data are considered data concerning health under the GDPR.</p>
@@ -167,6 +184,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
       <li>Planning sessions and calculating intensities from your tests.</li>
       <li>Recording what you did and comparing it with what was planned.</li>
       <li>Calculating your training load and showing how it evolves.</li>
+      <li>If you connect Garmin: sending planned sessions to your Garmin Connect calendar and importing your activities to fill in what you completed.</li>
     </ul>
     <p>We do not use your data for advertising, we do not sell or share it, we do not build commercial profiles and we do not use it to train artificial intelligence models.</p>
 
@@ -179,22 +197,34 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
     <h2 id="en-6">6. Service providers</h2>
     <ul>
       <li><b>Supabase:</b> stores the database and manages accounts (email and password). Data is stored in the European Union (Ireland).</li>
-      <li><b>Cloudflare:</b> hosts and serves the application's website.</li>
+      <li><b>Cloudflare:</b> hosts and serves the application's website. If you connect Garmin, its server also receives your activities from Garmin, stores the permission to access your account and sends your sessions to Garmin.</li>
+      <li><b>Garmin:</b> if you connect your account, Garmin receives the sessions we send you and sends us your activities. What Garmin does with your data is governed by its own privacy policy.</li>
       <li><b>Google Fonts and jsDelivr:</b> when you open the application, your browser downloads fonts and a programming library from them; as with any website, they receive your IP address in order to send them.</li>
     </ul>
     <p>Some of these providers may process data outside the European Economic Area. In that case, the transfer relies on the GDPR safeguards these providers offer, such as the European Commission's standard contractual clauses.</p>
 
-    <h2 id="en-7">7. How long we keep it</h2>
+    <h2 id="en-garmin">7. Garmin Connect integration</h2>
+    <p>Connecting your Garmin account is optional: the application works the same without it. If you connect it:</p>
+    <ul>
+      <li><b>How we use it:</b> we send the sessions your coach plans for you to your Garmin Connect calendar, so you can follow them on your device, and we import the activities you record and store them as what you completed in that day's session. As with watch files, we keep a summary of the activity and <b>we do not keep the GPS track</b>.</li>
+      <li><b>Who can see it:</b> you and the coach you have chosen, like the rest of your training data.</li>
+      <li><b>Who processes it:</b> Garmin, Cloudflare and Supabase, as explained in section 6. Nobody else.</li>
+      <li><b>We do not sell it</b> or share it with any third party, and we do not use it for advertising.</li>
+      <li><b>Artificial intelligence:</b> no artificial intelligence system processes your Garmin data, and it is not used to train, evaluate or improve artificial intelligence models.</li>
+      <li><b>Disconnecting:</b> you can revoke access at any time from the connected apps settings in Garmin Connect. From then on we will not receive any new data from Garmin.</li>
+      <li><b>Access, correct, delete or export:</b> you can see and correct imported activities in the application itself, and you can ask us for a copy or for their deletion by writing to <span class="mail">tecnologiainef2026@gmail.com</span> (see section 9).</li>
+    </ul>
+    <h2 id="en-7">8. How long we keep it</h2>
     <p>For as long as you are part of the training group. If you leave, withdraw consent or request deletion, we will delete your data within 30 days.</p>
 
-    <h2 id="en-8">8. Your rights</h2>
+    <h2 id="en-8">9. Your rights</h2>
     <p>You can correct your profile yourself from "My profile". You can also exercise your rights of access, rectification, erasure, restriction, portability and objection, and withdraw consent, by writing to <span class="mail">tecnologiainef2026@gmail.com</span>. We will reply within one month.</p>
     <p>If you believe we have not handled your request properly, you can lodge a complaint with the Spanish Data Protection Agency: <a href="https://www.aepd.es">www.aepd.es</a>.</p>
 
-    <h2>9. Minors</h2>
+    <h2>10. Minors</h2>
     <p>The application is intended for athletes aged 18 and over.</p>
 
-    <h2>10. Changes</h2>
+    <h2>11. Changes</h2>
     <p>If we change this policy, we will update the date above and the application will ask you to accept it again.</p>
   </article>
 

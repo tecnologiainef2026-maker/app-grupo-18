@@ -269,4 +269,4 @@ function validarFc(maxima, umbral, reposo) {
 // Si cambiáis la política, cambiad las DOS: la app pedirá a todo el mundo
 // que la acepte otra vez (se guarda en consentimiento_version).
 // ---------------------------------------------------------------------
-const VERSION_POLITICA = '2026-12-02';
+const VERSION_POLITICA = '2026-12-02-v2';
