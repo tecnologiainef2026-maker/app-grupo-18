@@ -12,7 +12,7 @@
 -- Si la política cambia, la app pide aceptarla otra vez.
 --
 -- Solo AÑADE columnas, una regla y un disparador; no cambia datos.
--- PENDIENTE DE APROBACIÓN: este fichero NO se ha aplicado a Supabase.
+-- Aplicado al proyecto grupo-18 de Supabase el 2026-12-02 (aprobado por el grupo).
 -- =====================================================================
 
 alter table public.entrenadores
