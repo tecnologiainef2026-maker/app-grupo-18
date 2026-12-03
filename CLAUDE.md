@@ -45,6 +45,10 @@ registro**:
   - `public/js/vistas.js`: pinta las pestañas. Entrenador: Panel · Sesiones ·
     Deportistas · Tests. Deportista: Panel · Mis sesiones · Mi ficha · Mis
     tests. También la ficha del deportista (panel lateral) y "Editar mi ficha".
+    Al final de la ficha del deportista, el entrenador puede **eliminar su
+    perfil** (aviso de confirmación): se desconecta su Garmin y se llama a
+    `rpc('eliminar_deportista')` (migración `008`), que borra la ficha, todo
+    lo suyo en cascada y su cuenta; para volver tendrá que registrarse de nuevo.
   - `public/js/carga.js`: cálculos de la fase 2. **Carga hrTSS** =
     horas × hrIF² × 100, con hrIF = (FC − reposo) / (umbral − reposo); real si
     la sesión está registrada con FC, estimada (≈) si no. **% de esfuerzo**:
@@ -174,6 +178,10 @@ Ideas clave:
   padre, no por parte. **`sesiones_realizadas.traza`** (jsonb, < 300 KB)
   guarda el resumen del archivo del reloj; si existe, la carga hrTSS se
   calcula con su FC punto a punto.
+- Migración `008`: función `public.eliminar_deportista(p_dni)` (security
+  definer): comprueba que quien llama es su entrenador, borra la ficha (los
+  tests, sesiones y registros se van en cascada) y la cuenta de `auth.users`
+  (salvo que sea también la de un entrenador). Sin la secret key.
 - Migración `007`: `consentimiento_version` y `consentimiento_fecha` en
   `entrenadores` y `deportistas` (las dos o ninguna) + disparador
   `privado.proteger_consentimiento`.

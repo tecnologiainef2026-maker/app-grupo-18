@@ -67,6 +67,7 @@ async function atender(request, env, ctx, url) {
     case 'POST /garmin/enviar': return enviarSesion(request, env);
     case 'GET /garmin/actividades': return listarActividades(request, env);
     case 'POST /garmin/actividades/borrar': return borrarActividades(request, env);
+    case 'POST /garmin/olvidar-deportista': return olvidarDeportista(request, env);
     default: return json({ error: 'No existe.' }, 404);
   }
 }
@@ -645,6 +646,32 @@ async function borrarActividades(request, env) {
   const { ids } = await leerCuerpo(request);
   if (!Array.isArray(ids)) throw new ErrorApp('Faltan las actividades.');
   await Promise.all(ids.slice(0, 100).map((id) => env.GARMIN.delete(`act:${usuario.id}:${String(id).replace(/[^\w.-]/g, '')}`)));
+  return json({ ok: true });
+}
+
+// Antes de que el entrenador elimine a un deportista (migración 008): se
+// avisa a Garmin y se borra todo lo suyo del almacén. Solo su entrenador.
+async function olvidarDeportista(request, env) {
+  const usuario = await usuarioDe(request, env);
+  const { dni } = await leerCuerpo(request);
+  if (typeof dni !== 'string' || !dni) throw new ErrorApp('Falta el deportista.');
+  const [yo] = await consultar(env, usuario, `entrenadores?usuario_id=eq.${usuario.id}&select=id_entrenador`);
+  const [deportista] = await consultar(env, usuario,
+    `deportistas?dni_deportista=eq.${encodeURIComponent(dni)}&select=usuario_id,id_entrenador`);
+  if (!yo || !deportista || deportista.id_entrenador !== yo.id_entrenador) {
+    throw new ErrorApp('Solo su entrenador puede eliminar a este deportista.', 403);
+  }
+  if (!deportista.usuario_id) return json({ ok: true });
+  const guardado = await leerKV(env, `token:${deportista.usuario_id}`);
+  if (guardado) {
+    try {
+      const token = await tokenDe(env, deportista.usuario_id);
+      if (token) await garmin(token, 'DELETE', '/partner-gateway/rest/user/registration');
+    } catch (error) {
+      console.warn('No se ha podido avisar a Garmin', error);   // se borra igualmente
+    }
+  }
+  await olvidarUsuario(env, deportista.usuario_id, guardado && guardado.garmin);
   return json({ ok: true });
 }
 

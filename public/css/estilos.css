@@ -758,3 +758,7 @@ textarea { resize: vertical; min-height: 60px; }
 .actividad-garmin select { flex: 1 1 180px; width: auto; }
 #mensaje-garmin { margin-top: 10px; }
 #bloque-garmin { margin-top: 16px; }
+
+/* Ficha del deportista (entrenador): eliminar el perfil */
+.zona-peligro { border-top: 1px solid color-mix(in srgb, var(--mal) 40%, var(--borde)); }
+.zona-peligro h3 { color: var(--mal); }

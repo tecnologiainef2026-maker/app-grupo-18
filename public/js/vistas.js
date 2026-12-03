@@ -312,6 +312,7 @@ function abrirFichaDeportista(dni) {
 function pintarFichaDeportista(dni) {
   const d = deportistaPorDni(dni);
   const sesiones = sesionesDe(dni);
+  document.getElementById('boton-eliminar-deportista').dataset.dni = dni;
   document.getElementById('ficha-deportista').innerHTML = `
     <div class="pila">
       <div class="cabeza-ficha">${avatar(d, 'grande')}
@@ -526,6 +527,37 @@ document.addEventListener('click', (evento) => {
   if (accion.dataset.accion === 'nueva-sesion-ficha') abrirNuevaSesion(accion.dataset.dni, true);
   if (accion.dataset.accion === 'copiar-enlace') copiarEnlace();
   if (accion.dataset.accion === 'editar-ficha') abrirEditarFicha();
+});
+
+// Eliminar el perfil de un deportista (solo su entrenador). Borra la ficha,
+// todo lo suyo y su cuenta, con la función eliminar_deportista (migración
+// 008). Antes se desconecta su Garmin, si lo tenía (garmin.js).
+const botonEliminarDeportista = document.getElementById('boton-eliminar-deportista');
+botonEliminarDeportista.addEventListener('click', async () => {
+  const d = deportistaPorDni(botonEliminarDeportista.dataset.dni);
+  if (!d) return;
+  const seguro = confirm(`¿Seguro que quieres eliminar el perfil de ${d.nombre}?\n\n` +
+    'Se borrarán su ficha, sus sesiones, sus tests y todo lo que ha registrado, y también su cuenta. ' +
+    'Si quiere volver a entrar, tendrá que crearse una cuenta nueva.\n\n' +
+    'Esta acción no se puede deshacer.');
+  if (!seguro) return;
+
+  botonEliminarDeportista.disabled = true;
+  botonEliminarDeportista.textContent = 'Eliminando…';
+  try {
+    await olvidarGarminDeDeportista(d.dni_deportista);
+    const { error } = await clienteSupabase.rpc('eliminar_deportista', { p_dni: d.dni_deportista });
+    if (error) throw new Error(traducirError(error));
+    await cargarDatos();
+    cerrarHoja();
+    pintarVistaActual();
+    avisar(`Perfil de ${d.nombre} eliminado`);
+  } catch (error) {
+    avisar(`No se ha podido eliminar: ${error.message}`, true);
+  } finally {
+    botonEliminarDeportista.disabled = false;
+    botonEliminarDeportista.textContent = 'Eliminar deportista';
+  }
 });
 
 // Filtros de "Sesiones".

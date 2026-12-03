@@ -250,3 +250,10 @@ botonEnviarGarmin.addEventListener('click', async () => {
     botonEnviarGarmin.textContent = '⌚ Enviar a Garmin';
   }
 });
+
+
+// Antes de eliminar a un deportista (vistas.js): el Worker avisa a Garmin y
+// borra sus tokens y actividades pendientes. Si no tenía Garmin, no hace nada.
+async function olvidarGarminDeDeportista(dni) {
+  await peticionGarmin('POST', 'olvidar-deportista', { dni });
+}
