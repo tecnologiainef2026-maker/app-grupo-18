@@ -175,7 +175,7 @@ function pintarTareas(tareas, circuitos, partesPorTarea) {
 // "4 min · zona 3 · 90 % de Contrarreloj 2000 m"
 function textoIntensidad(tarea) {
   const partes = [];
-  if (tarea.duracion_min) partes.push(`${formatearNumero(tarea.duracion_min)} min`);
+  if (tarea.duracion_min) partes.push(formatearReloj(tarea.duracion_min * 60));
   if (tarea.zona_entrenamiento) partes.push(`zona ${tarea.zona_entrenamiento}`);
   if (tarea.esfuerzo_pct) {
     const test = TEST_POR_TABLA[tarea.test_referencia];
@@ -204,7 +204,7 @@ function crearTarjetaTarea(tarea, partes = []) {
   const prescrito = [];
   if (tarea.series > 1) prescrito.push(`${tarea.series} series`);
   if (partes.length) {
-    if (tarea.duracion_min) prescrito.push(`${formatearNumero(tarea.duracion_min)} min por serie`);
+    if (tarea.duracion_min) prescrito.push(`${formatearReloj(tarea.duracion_min * 60)} por serie`);
   } else {
     prescrito.push(...textoIntensidad(tarea));
   }

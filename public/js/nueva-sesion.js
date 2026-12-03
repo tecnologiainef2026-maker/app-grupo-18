@@ -155,7 +155,7 @@ function poner(bloque, campo, valor) {
 // Tipo, valor, % y duración de una tarea simple o de una parte.
 function rellenarUnidad(bloque, tarea, tipo) {
   poner(bloque, 'tipo', tipo);
-  poner(bloque, 'duracion_min', tarea.duracion_min);
+  poner(bloque, 'duracion_min', tarea.duracion_min ? formatearReloj(tarea.duracion_min * 60) : '');
   poner(bloque, 'esfuerzo_pct', tarea.esfuerzo_pct);
   poner(bloque, 'zona_entrenamiento', tarea.zona_entrenamiento ?? '');
   // Si el objetivo salió del %, se deja vacío para que se vuelva a calcular.
@@ -283,7 +283,7 @@ function leerDescanso(bloque) {
   return segundos === null ? null : (Number.isNaN(segundos) ? NaN : Math.round(segundos));
 }
 
-// "Cada serie: 6 min · total con 4 series y descansos: 28,5 min"
+// "Cada serie: 6:00 · total con 4 series y descansos: 28:30"
 function actualizarResumenPartes(tarea) {
   const resumen = tarea.querySelector('.resumen-partes');
   const duraciones = [...tarea.querySelectorAll('.parte')].map((p) => duracionDe(p));
@@ -296,8 +296,8 @@ function actualizarResumenPartes(tarea) {
   const series = numeroONulo(leerCampo(tarea, 'series')) || 1;
   const descanso = leerDescanso(tarea) || 0;
   const total = series * porSerie + (series - 1) * descanso / 60;
-  resumen.textContent = `Cada serie: ${formatearNumero(Math.round(porSerie * 10) / 10)} min · ` +
-    `total con ${series} ${series === 1 ? 'serie' : 'series'}${descanso ? ' y descansos' : ''}: ${formatearNumero(Math.round(total * 10) / 10)} min`;
+  resumen.textContent = `Cada serie: ${formatearReloj(porSerie * 60)} · ` +
+    `total con ${series} ${series === 1 ? 'serie' : 'series'}${descanso ? ' y descansos' : ''}: ${formatearReloj(total * 60)}`;
 }
 
 function anadirCircuito(conTareas = true) {
@@ -362,7 +362,7 @@ function calcularEsfuerzo(bloque) {
   const tipo = leerCampo(bloque, 'tipo');
   const metros = tipo === 'distancia' ? metrosDe(bloque) : 0;
   const tiempo = tipo === 'tiempo' ? leerTiempo(leerCampo(bloque, 'tiempo')) : null;
-  const segundos = tiempo > 0 ? tiempo : (numeroONulo(leerCampo(bloque, 'duracion_min')) || 0) * 60;
+  const segundos = tiempo > 0 ? tiempo : (duracionEscrita(bloque) || 0) * 60;
 
   const eleccion = elegirTestReferencia(deportista, metros, segundos, tipo);
   if (!eleccion) {
@@ -393,8 +393,20 @@ function estimarDuracion(bloque, calculo) {
 
 // Duración de un bloque: la escrita o, si no hay, la estimada. En una tarea
 // de tiempo es siempre el tiempo (el campo de duración está oculto).
+// Se escribe como 4:30 (minutos:segundos); un número solo son minutos ("5").
+// Devuelve minutos (4:30 -> 4.5), null si está vacía o NaN si está mal escrita.
+function leerDuracion(bloque) {
+  const texto = leerCampo(bloque, 'duracion_min');
+  if (!texto) return null;
+  const segundos = texto.includes(':') ? leerTiempo(texto) : Number(texto.replace(',', '.')) * 60;
+  if (Number.isNaN(segundos) || !(segundos > 0)) return NaN;
+  return Math.round((segundos / 60) * 1000) / 1000;
+}
+
 function duracionEscrita(bloque) {
-  return leerCampo(bloque, 'tipo') === 'tiempo' ? null : numeroONulo(leerCampo(bloque, 'duracion_min'));
+  if (leerCampo(bloque, 'tipo') === 'tiempo') return null;
+  const minutos = leerDuracion(bloque);
+  return Number.isNaN(minutos) ? null : minutos;
 }
 
 function duracionDe(bloque) {
@@ -415,7 +427,7 @@ function actualizarPista(bloque) {
   const escrita = duracionEscrita(bloque);
   const estimada = escrita !== null ? null : estimarDuracion(bloque, calculo);
   pistaDuracion.textContent = estimada !== null
-    ? `≈ ${formatearNumero(Math.round(estimada * 10) / 10)} min (estimada; se guardará así)`
+    ? `≈ ${formatearReloj(Math.round(estimada * 10) / 10 * 60)} (estimada; se guardará así)`
     : 'Con un % se estima sola.';
 
   pista.hidden = !calculo;
@@ -494,6 +506,9 @@ function leerUnidad(bloque) {
   const conEsfuerzo = calculo && !calculo.error;
   const pct = conEsfuerzo ? calculo.pct : null;
   let error = calculo && calculo.error;
+  if (tipo !== 'tiempo' && Number.isNaN(leerDuracion(bloque))) {
+    error = error || 'La duración por serie no es válida. Escríbela como 4:30 (minutos:segundos).';
+  }
 
   const objetivos = {};
   if (tipo === 'distancia' && leerCampo(bloque, 'distancia')) {
