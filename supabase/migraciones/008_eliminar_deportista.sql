@@ -18,6 +18,7 @@
 --
 -- La app la llama con supabase.rpc('eliminar_deportista', { p_dni }).
 -- Solo AÑADE una función; no cambia tablas, columnas ni políticas.
+-- Aplicada al proyecto grupo-18 de Supabase el 2026-12-03 (aprobado por el grupo).
 -- =====================================================================
 
 create function public.eliminar_deportista(p_dni text)
