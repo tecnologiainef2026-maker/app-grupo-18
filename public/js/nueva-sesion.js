@@ -119,6 +119,9 @@ function mostrarTipo(bloque) {
   for (const campo of cajaUnidad(bloque).querySelectorAll(':scope > .valores > .valor-tipo')) {
     campo.hidden = campo.dataset.tipo !== tipo;
   }
+  // En una tarea de tiempo, la duración de la serie ES ese tiempo: no se pide.
+  const duracion = cajaUnidad(bloque).querySelector('.campo-duracion');
+  if (duracion) duracion.hidden = tipo === 'tiempo';
 }
 
 // Qué tipo era una tarea guardada (para editarla).
@@ -388,9 +391,14 @@ function estimarDuracion(bloque, calculo) {
   return null;
 }
 
-// Duración de un bloque: la escrita o, si no hay, la estimada.
+// Duración de un bloque: la escrita o, si no hay, la estimada. En una tarea
+// de tiempo es siempre el tiempo (el campo de duración está oculto).
+function duracionEscrita(bloque) {
+  return leerCampo(bloque, 'tipo') === 'tiempo' ? null : numeroONulo(leerCampo(bloque, 'duracion_min'));
+}
+
 function duracionDe(bloque) {
-  const escrita = numeroONulo(leerCampo(bloque, 'duracion_min'));
+  const escrita = duracionEscrita(bloque);
   if (escrita !== null) return escrita;
   const estimada = estimarDuracion(bloque, calcularEsfuerzo(bloque));
   return estimada !== null ? Math.round(estimada * 10) / 10 : null;
@@ -404,8 +412,8 @@ function actualizarPista(bloque) {
   const pistaDuracion = caja.querySelector('.pista-duracion');
   const calculo = calcularEsfuerzo(bloque);
 
-  const escrita = leerCampo(bloque, 'duracion_min');
-  const estimada = escrita ? null : estimarDuracion(bloque, calculo);
+  const escrita = duracionEscrita(bloque);
+  const estimada = escrita !== null ? null : estimarDuracion(bloque, calculo);
   pistaDuracion.textContent = estimada !== null
     ? `≈ ${formatearNumero(Math.round(estimada * 10) / 10)} min (estimada; se guardará así)`
     : 'Con un % se estima sola.';

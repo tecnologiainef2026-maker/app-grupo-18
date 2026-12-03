@@ -68,7 +68,8 @@ registro**:
     campos de ese tipo; "Compuesta" despliega sus partes, y cada parte
     tiene también su tipo. Debajo van el % de esfuerzo (con pista de
     cálculo; la zona 1–5 se guarda sola a partir del %), la duración por
-    serie (si se deja vacía, se estima), las series y el descanso (mm:ss).
+    serie (si se deja vacía, se estima; en las de tipo Tiempo no se pide,
+    porque es ese tiempo), las series y el descanso (mm:ss).
     Se guarda un objetivo por tarea: el del tipo elegido y, si hay %, el
     calculado (en una tarea de potencia, con la FTP).
     Sirve para **crear y para editar** ("✎ Editar sesión" en el detalle):
