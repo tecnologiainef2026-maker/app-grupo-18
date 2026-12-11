@@ -42,7 +42,9 @@ registro**:
   - `public/js/datos.js`: carga todo de Supabase en el objeto `D` y calcula
     estados ("Planificada", "Sin registrar", "Hecho 92 %", "Para revisar").
     También define los 5 tests (`TIPOS_TEST`).
-  - `public/js/vistas.js`: pinta las pestañas. Entrenador: Panel · Sesiones ·
+  - `public/js/vistas.js`: pinta las pestañas. En el Panel (los dos roles), un
+    **calendario mensual** de sesiones (pastillas con el color del deporte y del
+    estado; al pulsar un día salen debajo sus sesiones). Entrenador: Panel · Sesiones ·
     Deportistas · Tests. Deportista: Panel · Mis sesiones · Mi ficha · Mis
     tests. También la ficha del deportista (panel lateral) y "Editar mi ficha".
     Al final de la ficha del deportista, el entrenador puede **eliminar su

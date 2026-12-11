@@ -101,13 +101,7 @@ function miEntrenador() {
 // ---------------------------------------------------------------------
 function pintarPanel() {
   const vista = document.getElementById('vista-panel');
-  const ultimas = D.sesiones.slice(0, 6);
-  const tarjetaUltimas = `<section class="tarjeta">
-      <div class="tarjeta-cabeza"><h3>Últimas sesiones</h3><a href="#sesiones" class="antetitulo">Ver todas</a></div>
-      ${listaSesiones(ultimas, esEntrenador()
-        ? 'Aún no hay sesiones. Crea la primera con «Nueva sesión».'
-        : 'Aún no tienes sesiones. Cuando tu entrenador te prescriba una, aparecerá aquí.')}
-    </section>`;
+  const tarjetaUltimas = `<section class="tarjeta" id="tarjeta-calendario">${contenidoCalendario()}</section>`;
 
   if (!esEntrenador()) {
     vista.innerHTML = panelDeportista(tarjetaUltimas);
@@ -169,7 +163,7 @@ function pintarPanel() {
     </section>` : '';
 
   vista.innerHTML = `<div class="cabeza-vista">
-      <div><h2>Panel</h2><p>Carga de entrenamiento de cada deportista, sesiones por revisar y últimas sesiones.</p></div>
+      <div><h2>Panel</h2><p>Carga de entrenamiento de cada deportista, sesiones por revisar y calendario de sesiones.</p></div>
       <div class="fila-acciones"><a class="boton-secundario" href="#tests">Registrar test</a>
         <button data-accion="nueva-sesion">Nueva sesión</button></div>
     </div>
@@ -218,6 +212,137 @@ function panelDeportista(tarjetaUltimas) {
     <div class="rejilla-panel"><div class="columna">${tarjetaCarga}${tarjetaUltimas}</div>
       <div class="columna">${tarjetaEntrenador}${tarjetaTests}</div></div>`;
 }
+
+
+// ---------------------------------------------------------------------
+// CALENDARIO (Panel): las sesiones del mes, día a día
+// Cada sesión es una "pastilla" con el color del deporte y del estado
+// (hecha / sin registrar / planificada). Al pulsar un día se ven debajo sus
+// sesiones completas; al pulsar una pastilla se abre la sesión.
+// ---------------------------------------------------------------------
+const calendario = { mes: null, dia: null };   // 'AAAA-MM' y 'AAAA-MM-DD'
+const MAX_PASTILLAS = 3;                        // por día; el resto, "+N"
+
+function isoDeFecha(fecha) {
+  const dos = (n) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
+function estadoCalendario(sesion) {
+  if (registroDe(sesion)) return 'hecha';
+  return sesion.fecha < hoyISO() ? 'pendiente' : 'planificada';
+}
+
+function pastillaSesion(sesion) {
+  const deportista = deportistaPorDni(sesion.dni_deportista) || {};
+  const texto = esEntrenador() ? (deportista.nombre || 'Deportista') : (sesion.objetivo || 'Sesión');
+  const titulo = [esEntrenador() ? deportista.nombre : null, sesion.objetivo || 'Sin objetivo',
+    sesion.hora ? sesion.hora.slice(0, 5) : null].filter(Boolean).join(' · ');
+  return `<button class="pastilla-cal dep-${claveDeporte(deportista.deporte)} ${estadoCalendario(sesion)}"
+    data-sesion="${esc(sesion.id_sesion)}" title="${esc(titulo)}"><span>${esc(texto)}</span></button>`;
+}
+
+function contenidoCalendario() {
+  const hoy = hoyISO();
+  calendario.mes = calendario.mes || hoy.slice(0, 7);
+  calendario.dia = calendario.dia || hoy;
+  const [anio, mes] = calendario.mes.split('-').map(Number);
+
+  // De lunes a domingo: desde el lunes de la semana del día 1 hasta el
+  // domingo de la semana del último día del mes.
+  const inicio = new Date(anio, mes - 1, 1);
+  inicio.setDate(1 - ((inicio.getDay() + 6) % 7));
+  const fin = new Date(anio, mes, 0);
+  fin.setDate(fin.getDate() + (6 - ((fin.getDay() + 6) % 7)));
+
+  const porDia = new Map();
+  for (const s of D.sesiones) {
+    if (!porDia.has(s.fecha)) porDia.set(s.fecha, []);
+    porDia.get(s.fecha).push(s);
+  }
+  for (const lista of porDia.values()) lista.sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+
+  const celdas = [];
+  for (const d = new Date(inicio); d <= fin; d.setDate(d.getDate() + 1)) {
+    const iso = isoDeFecha(d);
+    const sesiones = porDia.get(iso) || [];
+    const clases = ['dia-cal', iso.slice(0, 7) !== calendario.mes && 'fuera', iso === hoy && 'hoy',
+      iso === calendario.dia && 'elegido', sesiones.length && 'con-sesiones'].filter(Boolean).join(' ');
+    const resto = sesiones.length - MAX_PASTILLAS;
+    celdas.push(`<div class="${clases}" data-dia="${iso}" role="button" tabindex="0"
+        aria-label="${esc(formatearDia(iso))}: ${sesiones.length} ${sesiones.length === 1 ? 'sesión' : 'sesiones'}">
+      <span class="num-dia">${d.getDate()}</span>
+      <span class="pastillas">${sesiones.slice(0, MAX_PASTILLAS).map(pastillaSesion).join('')}${resto > 0 ? `<span class="mas-cal">+${resto}</span>` : ''}</span>
+    </div>`);
+  }
+
+  const mesLargo = new Date(anio, mes - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  const nombreMes = mesLargo.charAt(0).toUpperCase() + mesLargo.slice(1);   // "Diciembre de 2026"
+  const delDia = porDia.get(calendario.dia) || [];
+  return `<div class="tarjeta-cabeza">
+      <h3>Calendario</h3>
+      <div class="nav-cal">
+        <button type="button" class="boton-secundario boton-pequeno" data-cal="-1" aria-label="Mes anterior">‹</button>
+        <span class="mes-cal">${esc(nombreMes)}</span>
+        <button type="button" class="boton-secundario boton-pequeno" data-cal="1" aria-label="Mes siguiente">›</button>
+        <button type="button" class="boton-secundario boton-pequeno" data-cal="0">Hoy</button>
+      </div>
+    </div>
+    <div class="rejilla-cal">
+      ${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((n) => `<span class="cabeza-cal">${n}</span>`).join('')}
+      ${celdas.join('')}
+    </div>
+    <div class="leyenda-cal">
+      <span><i class="punto hecha"></i>Hecha</span><span><i class="punto pendiente"></i>Sin registrar</span>
+      <span><i class="punto planificada"></i>Planificada</span>
+      <a href="#sesiones" class="antetitulo">Ver todas</a>
+    </div>
+    <div class="dia-elegido">
+      <span class="antetitulo">${esc(formatearDia(calendario.dia))}</span>
+      ${listaSesiones(delDia, D.sesiones.length ? 'No hay sesiones este día.' : esEntrenador()
+        ? 'Aún no hay sesiones. Crea la primera con «Nueva sesión».'
+        : 'Aún no tienes sesiones. Cuando tu entrenador te prescriba una, aparecerá aquí.')}
+    </div>`;
+}
+
+function repintarCalendario() {
+  const tarjeta = document.getElementById('tarjeta-calendario');
+  if (tarjeta) tarjeta.innerHTML = contenidoCalendario();
+}
+
+// ‹ › Hoy: cambiar de mes. Pulsar un día: ver sus sesiones debajo.
+function alPulsarCalendario(evento) {
+  const nav = evento.target.closest('[data-cal]');
+  if (nav) {
+    const paso = Number(nav.dataset.cal);
+    if (paso === 0) {
+      calendario.dia = hoyISO();
+      calendario.mes = calendario.dia.slice(0, 7);
+    } else {
+      const [anio, mes] = calendario.mes.split('-').map(Number);
+      calendario.mes = isoDeFecha(new Date(anio, mes - 1 + paso, 1)).slice(0, 7);
+    }
+    repintarCalendario();
+    return true;
+  }
+  const dia = evento.target.closest('[data-dia]');
+  if (dia) {
+    calendario.dia = dia.dataset.dia;
+    calendario.mes = calendario.dia.slice(0, 7);
+    repintarCalendario();
+    document.querySelector(`#tarjeta-calendario [data-dia="${calendario.dia}"]`)?.focus();
+    return true;
+  }
+  return false;
+}
+
+// Con el teclado: Intro o espacio sobre un día.
+document.addEventListener('keydown', (evento) => {
+  if ((evento.key === 'Enter' || evento.key === ' ') && evento.target.matches?.('#tarjeta-calendario [data-dia]')) {
+    evento.preventDefault();
+    alPulsarCalendario(evento);
+  }
+});
 
 
 // ---------------------------------------------------------------------
@@ -520,6 +645,8 @@ document.addEventListener('click', (evento) => {
 
   const deportista = evento.target.closest('[data-deportista]');
   if (deportista) { abrirFichaDeportista(deportista.dataset.deportista); return; }
+
+  if (alPulsarCalendario(evento)) return;
 
   const accion = evento.target.closest('[data-accion]');
   if (!accion) return;

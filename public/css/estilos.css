@@ -762,3 +762,58 @@ textarea { resize: vertical; min-height: 60px; }
 /* Ficha del deportista (entrenador): eliminar el perfil */
 .zona-peligro { border-top: 1px solid color-mix(in srgb, var(--mal) 40%, var(--borde)); }
 .zona-peligro h3 { color: var(--mal); }
+
+/* Calendario del Panel (vistas.js) */
+.nav-cal { display: flex; align-items: center; gap: 6px; }
+.mes-cal { min-width: 9.5em; text-align: center; font-weight: 600; }
+.rejilla-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.cabeza-cal { text-align: center; font-size: 11px; letter-spacing: .08em; color: var(--texto-suave); padding: 2px 0 4px; }
+.dia-cal {
+  min-height: 84px; min-width: 0; padding: 5px; border: 1px solid var(--borde); border-radius: 8px;
+  background: var(--superficie); display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+}
+.dia-cal:hover { background: var(--superficie-2); }
+.dia-cal:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.dia-cal.fuera { opacity: .45; }
+.dia-cal.elegido { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.num-dia { font-size: 12px; font-weight: 600; color: var(--texto-suave); line-height: 1; }
+.dia-cal.hoy .num-dia {
+  align-self: flex-start; background: var(--acento); color: var(--acento-texto);
+  border-radius: 999px; padding: 3px 6px; margin: -2px 0 0 -2px;
+}
+.pastillas { display: grid; gap: 3px; min-width: 0; }
+.pastilla-cal {
+  display: block; width: 100%; min-width: 0; padding: 2px 5px; border: 0; border-left: 3px solid var(--deporte, var(--texto-suave));
+  border-radius: 4px; font: 500 11px var(--fuente); text-align: left; cursor: pointer;
+  color: var(--texto); background: var(--superficie-2);
+}
+.pastilla-cal span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pastilla-cal.hecha { background: color-mix(in srgb, var(--ok) 20%, var(--superficie)); }
+.pastilla-cal.pendiente { background: color-mix(in srgb, var(--alerta) 22%, var(--superficie)); }
+.pastilla-cal:hover { filter: brightness(1.08); }
+.mas-cal { font-size: 11px; color: var(--texto-suave); padding-left: 3px; }
+.leyenda-cal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--texto-suave); }
+.leyenda-cal .antetitulo { margin-left: auto; }
+.punto { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--superficie-2); border: 1px solid var(--borde); }
+.punto.hecha { background: color-mix(in srgb, var(--ok) 55%, var(--superficie)); border-color: transparent; }
+.punto.pendiente { background: color-mix(in srgb, var(--alerta) 60%, var(--superficie)); border-color: transparent; }
+.dia-elegido { margin-top: 14px; border-top: 1px solid var(--borde); padding-top: 12px; }
+.dia-elegido > .antetitulo { display: block; margin-bottom: 6px; }
+/* En el móvil las pastillas se quedan en puntos de color; el detalle, debajo. */
+@media (max-width: 600px) {
+  .tarjeta-cabeza:has(.nav-cal) { flex-wrap: wrap; gap: 8px; }
+  .mes-cal { min-width: 0; flex: 1; }
+  .rejilla-cal { gap: 3px; }
+  .dia-cal { min-height: 52px; padding: 4px 3px; align-items: center; }
+  .dia-cal.hoy .num-dia { margin: -2px 0 0; align-self: center; }
+  .pastillas { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+  /* Color = deporte. Hecha: punto lleno · planificada: solo el borde ·
+     sin registrar: lleno con un anillo ámbar. */
+  .pastilla-cal, .pastilla-cal.hecha, .pastilla-cal.pendiente, .pastilla-cal.planificada {
+    width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--deporte, var(--texto-suave));
+  }
+  .pastilla-cal span { display: none; }
+  .pastilla-cal.planificada { background: transparent; box-shadow: inset 0 0 0 2px var(--deporte, var(--texto-suave)); }
+  .pastilla-cal.pendiente { box-shadow: 0 0 0 2px color-mix(in srgb, var(--alerta) 80%, transparent); }
+  .mas-cal { font-size: 10px; padding: 0; }
+}
